@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Company Contact Directory</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #0d665f;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --call: #0284c7;
+      --wa: #16a34a;
+      --sms: #7c3aed;
+      --mail: #ea580c;
+    }
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+    }
+    .topbar {
+      padding-top: calc(0.9rem + env(safe-area-inset-top));
+    }
+    .container {
+      padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+      overflow: visible;
+    }
+    .panel, .cards, .contact-card {
+      overflow: visible;
+    }
+    .act-btn, .btn, .chip {
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 1.25rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 1.25rem auto 2.5rem;
+      padding: 0 1rem;
+      display: grid;
+      gap: 1rem;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 1.25rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .panel h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.02rem;
+      color: var(--text);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.6rem;
+    }
+    input, select, button {
+      font: inherit;
+    }
+    input[type="text"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="search"],
+    select {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.85rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fca5a5;
+      background: #fff;
+    }
+    .btn-danger:hover { background: var(--danger-bg); }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.75rem;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.32rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .chip .count {
+      font-size: 0.75rem;
+      opacity: 0.8;
+    }
+    .chip-del {
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      font-weight: 700;
+      padding: 0 0.15rem;
+      opacity: 0.75;
+    }
+    .chip-del:hover { opacity: 1; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.85rem;
+    }
+    .contact-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .contact-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .contact-name {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .contact-role {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .group-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: #ccfbf1;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .contact-info {
+      font-size: 0.86rem;
+      color: #334155;
+      word-break: break-word;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+      margin-top: 0.35rem;
+    }
+    .act-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.4rem 0.35rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #fff;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+    }
+    .act-btn.disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .act-call { background: var(--call); }
+    .act-wa { background: var(--wa); }
+    .act-sms { background: var(--sms); }
+    .act-mail { background: var(--mail); }
+    .card-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.4rem;
+      margin-top: 0.2rem;
+      padding-top: 0.45rem;
+      border-top: 1px solid #f1f5f9;
+    }
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 1rem 0;
+      text-align: center;
+    }
+    .muted-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+
+  </style>
+</head>
+<body>
+
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Company Contact Directory</div>
+      <div class="row">
+        <button class="btn" id="export-btn" type="button">Export Backup</button>
+        <label class="btn" style="cursor:pointer;">
+          Import Backup
+          <input type="file" id="import-file" accept=".json" hidden />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Company / Group Manager -->
+    <section class="panel">
+      <h2>1. Company / Groups (Deleting a group deletes all its saved numbers)</h2>
+      <form id="group-form" class="row">
+        <input type="text" id="new-group-name" placeholder="New company / group name (e.g. Fly91, SpiceJet, Vendors)" style="flex:1;min-width:220px;" required />
+        <button class="btn btn-primary" type="submit">+ Add Group</button>
+      </form>
+      <div id="group-chips" class="chips"></div>
+      <div class="muted-note">Tip: Click a group pill to filter, or click <strong>×</strong> on a group to permanently delete that group and all contacts saved inside it.</div>
+    </section>
+
+    <!-- Add / Edit Contact -->
+    <section class="panel">
+      <h2 id="contact-form-title">2. Add Contact</h2>
+      <form id="contact-form" class="form-grid">
+        <input type="hidden" id="edit-id" value="" />
+        <input type="text" id="c-name" placeholder="Full Name *" required />
+        <input type="text" id="c-role" placeholder="Role / Department (optional)" />
+        <select id="c-group" required></select>
+        <input type="tel" id="c-phone" placeholder="Mobile Number (e.g. +919876543210)" />
+        <input type="email" id="c-email" placeholder="Email ID (optional)" />
+        <input type="text" id="c-note" placeholder="Short Note (e.g. Shift A, Station)" />
+        <div class="row" style="grid-column: 1 / -1;">
+          <button class="btn btn-primary" type="submit" id="save-contact-btn">Save Contact</button>
+          <button class="btn" type="button" id="cancel-edit-btn" style="display:none;">Cancel Edit</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Search & Directory -->
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:0.75rem;">
+        <h2 style="margin:0;">3. Search &amp; Contact List (<span id="contact-count">0</span>)</h2>
+        <button class="btn btn-danger" id="delete-active-group-btn" type="button" style="display:none;">Delete This Group &amp; All Its Numbers</button>
+      </div>
+      <div class="row">
+        <input type="search" id="search-input" placeholder="Search by name, phone, role, email, note, or company..." style="flex:1;min-width:240px;" />
+      </div>
+      <div id="contacts-grid" class="cards"></div>
+    </section>
+  </main>
+
+  <script>
+
+        const STORAGE_KEY = "company_contact_directory_v1";
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { groups: [], contacts: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          groups: Array.isArray(parsed.groups) ? parsed.groups : [],
+          contacts: Array.isArray(parsed.contacts) ? parsed.contacts : []
+        };
+      } catch {
+        return { groups: [], contacts: [] };
+      }
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function uid(prefix) {
+      return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    }
+
+    function cleanTel(num) {
+      return String(num || "").replace(/[^\d+]/g, "");
+    }
+
+    function cleanWa(num) {
+      let digits = String(num || "").replace(/\D/g, "");
+      if (digits.length === 10) digits = "91" + digits;
+      return digits;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    let state = loadData();
+    let activeGroupId = "ALL";
+
+    const groupForm = document.getElementById("group-form");
+    const newGroupInput = document.getElementById("new-group-name");
+    const groupChips = document.getElementById("group-chips");
+    const groupSelect = document.getElementById("c-group");
+    const contactForm = document.getElementById("contact-form");
+    const contactFormTitle = document.getElementById("contact-form-title");
+    const editIdInput = document.getElementById("edit-id");
+    const cancelEditBtn = document.getElementById("cancel-edit-btn");
+    const saveContactBtn = document.getElementById("save-contact-btn");
+    const searchInput = document.getElementById("search-input");
+    const contactsGrid = document.getElementById("contacts-grid");
+    const contactCount = document.getElementById("contact-count");
+    const deleteActiveGroupBtn = document.getElementById("delete-active-group-btn");
+
+    function deleteGroup(groupId) {
+      const grp = state.groups.find(g => g.id === groupId);
+      if (!grp) return;
+      const count = state.contacts.filter(c => c.groupId === groupId).length;
+      const ok = confirm(
+        `Delete company/group "${grp.name}" and ALL ${count} contact(s) saved inside it?\n\nThis cannot be undone.`
+      );
+      if (!ok) return;
+      state.groups = state.groups.filter(g => g.id !== groupId);
+      state.contacts = state.contacts.filter(c => c.groupId !== groupId);
+      if (activeGroupId === groupId) activeGroupId = "ALL";
+      saveData(state);
+      render();
+    }
+
+    function renderGroups() {
+      const allCount = state.contacts.length;
+      let chipsHtml = `<button class="chip ${activeGroupId === "ALL" ? "active" : ""}" data-gid="ALL" type="button">All <span class="count">(${allCount})</span></button>`;
+      for (const g of state.groups) {
+        const cnt = state.contacts.filter(c => c.groupId === g.id).length;
+        chipsHtml += `
+          <span class="chip ${activeGroupId === g.id ? "active" : ""}" data-gid="${escapeHtml(g.id)}">
+            <span>${escapeHtml(g.name)}</span>
+            <span class="count">(${cnt})</span>
+            <button class="chip-del" data-del-gid="${escapeHtml(g.id)}" title="Delete group &amp; its contacts" type="button">×</button>
+          </span>
+        `;
+      }
+      groupChips.innerHTML = chipsHtml;
+
+      groupChips.querySelectorAll("[data-gid]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          if (e.target.closest("[data-del-gid]")) return;
+          activeGroupId = el.getAttribute("data-gid");
+          render();
+        });
+      });
+
+      groupChips.querySelectorAll("[data-del-gid]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteGroup(btn.getAttribute("data-del-gid"));
+        });
+      });
+
+      const currentSelected = groupSelect.value;
+      if (!state.groups.length) {
+        groupSelect.innerHTML = `<option value="">— Add a company/group first —</option>`;
+      } else {
+        groupSelect.innerHTML = state.groups
+          .map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`)
+          .join("");
+        if (state.groups.some(g => g.id === currentSelected)) {
+          groupSelect.value = currentSelected;
+        } else if (activeGroupId !== "ALL" && state.groups.some(g => g.id === activeGroupId)) {
+          groupSelect.value = activeGroupId;
+        }
+      }
+
+      if (activeGroupId !== "ALL" && state.groups.some(g => g.id === activeGroupId)) {
+        deleteActiveGroupBtn.style.display = "inline-flex";
+      } else {
+        deleteActiveGroupBtn.style.display = "none";
+      }
+    }
+
+    function renderContacts() {
+      const q = searchInput.value.trim().toLowerCase();
+      const groupMap = Object.fromEntries(state.groups.map(g => [g.id, g.name]));
+
+      const filtered = state.contacts.filter(c => {
+        if (activeGroupId !== "ALL" && c.groupId !== activeGroupId) return false;
+        if (!q) return true;
+        const gName = groupMap[c.groupId] || "";
+        const hay = [c.name, c.role, c.phone, c.email, c.note, gName].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      contactCount.textContent = filtered.length;
+
+      if (!filtered.length) {
+        contactsGrid.innerHTML = `<div class="empty" style="grid-column:1/-1;">${
+          state.groups.length ? "No contacts found." : "Add a company/group above to start saving contacts."
+        }</div>`;
+        return;
+      }
+
+      contactsGrid.innerHTML = filtered.map(c => {
+        const gName = groupMap[c.groupId] || "Unassigned";
+        const tel = cleanTel(c.phone);
+        const wa = cleanWa(c.phone);
+        const mail = (c.email || "").trim();
+        return `
+          <article class="contact-card">
+            <div class="contact-head">
+              <div>
+                <div class="contact-name">${escapeHtml(c.name)}</div>
+                ${c.role ? `<div class="contact-role">${escapeHtml(c.role)}</div>` : ""}
+              </div>
+              <span class="group-badge">${escapeHtml(gName)}</span>
+            </div>
+            ${c.phone ? `<div class="contact-info"><strong>Mobile:</strong> ${escapeHtml(c.phone)}</div>` : ""}
+            ${mail ? `<div class="contact-info"><strong>Email:</strong> ${escapeHtml(mail)}</div>` : ""}
+            ${c.note ? `<div class="contact-info" style="color:#64748b;">${escapeHtml(c.note)}</div>` : ""}
+            <div class="actions">
+              <a class="act-btn act-call ${tel ? "" : "disabled"}" href="${tel ? "tel:" + tel : "#"}">Call</a>
+              <a class="act-btn act-wa ${wa ? "" : "disabled"}" href="${wa ? "https://api.whatsapp.com/send?phone=" + wa : "#"}" rel="noopener noreferrer">WhatsApp</a>
+              <a class="act-btn act-sms ${tel ? "" : "disabled"}" href="${tel ? "sms:" + tel : "#"}">SMS</a>
+              <a class="act-btn act-mail ${mail ? "" : "disabled"}" href="${mail ? "mailto:" + encodeURIComponent(mail) : "#"}">Email</a>
+            </div>
+            <div class="card-footer">
+              <button class="btn" style="padding:0.25rem 0.6rem;font-size:0.78rem;" data-edit-id="${escapeHtml(c.id)}" type="button">Edit</button>
+              <button class="btn btn-danger" style="padding:0.25rem 0.6rem;font-size:0.78rem;" data-del-id="${escapeHtml(c.id)}" type="button">Delete</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      contactsGrid.querySelectorAll("[data-edit-id]").forEach(btn => {
+        btn.addEventListener("click", () => startEdit(btn.getAttribute("data-edit-id")));
+      });
+
+      contactsGrid.querySelectorAll("[data-del-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-del-id");
+          const c = state.contacts.find(x => x.id === id);
+          if (!c || !confirm(`Delete contact "${c.name}"?`)) return;
+          state.contacts = state.contacts.filter(x => x.id !== id);
+          saveData(state);
+          render();
+        });
+      });
+    }
+
+    function startEdit(id) {
+      const c = state.contacts.find(x => x.id === id);
+      if (!c) return;
+      editIdInput.value = c.id;
+      document.getElementById("c-name").value = c.name || "";
+      document.getElementById("c-role").value = c.role || "";
+      groupSelect.value = c.groupId || "";
+      document.getElementById("c-phone").value = c.phone || "";
+      document.getElementById("c-email").value = c.email || "";
+      document.getElementById("c-note").value = c.note || "";
+      contactFormTitle.textContent = "2. Edit Contact";
+      saveContactBtn.textContent = "Update Contact";
+      cancelEditBtn.style.display = "inline-flex";
+      document.getElementById("c-name").focus();
+    }
+
+    function resetContactForm() {
+      editIdInput.value = "";
+      contactForm.reset();
+      contactFormTitle.textContent = "2. Add Contact";
+      saveContactBtn.textContent = "Save Contact";
+      cancelEditBtn.style.display = "none";
+      if (activeGroupId !== "ALL") groupSelect.value = activeGroupId;
+    }
+
+    function render() {
+      renderGroups();
+      renderContacts();
+    }
+
+    groupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = newGroupInput.value.trim();
+      if (!name) return;
+      if (state.groups.some(g => g.name.toLowerCase() === name.toLowerCase())) {
+        return alert("A group with this name already exists.");
+      }
+      const g = { id: uid("grp"), name };
+      state.groups.push(g);
+      activeGroupId = g.id;
+      saveData(state);
+      newGroupInput.value = "";
+      render();
+    });
+
+    contactForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const groupId = groupSelect.value;
+      if (!groupId) return alert("Please add/select a company or group first.");
+      const payload = {
+        name: document.getElementById("c-name").value.trim(),
+        role: document.getElementById("c-role").value.trim(),
+        groupId,
+        phone: document.getElementById("c-phone").value.trim(),
+        email: document.getElementById("c-email").value.trim(),
+        note: document.getElementById("c-note").value.trim()
+      };
+      if (!payload.name) return alert("Please enter a contact name.");
+
+      const existingId = editIdInput.value;
+      if (existingId) {
+        const idx = state.contacts.findIndex(c => c.id === existingId);
+        if (idx !== -1) state.contacts[idx] = { ...state.contacts[idx], ...payload };
+      } else {
+        state.contacts.push({ id: uid("con"), ...payload });
+      }
+      saveData(state);
+      resetContactForm();
+      render();
+    });
+
+    cancelEditBtn.addEventListener("click", resetContactForm);
+    searchInput.addEventListener("input", renderContacts);
+    deleteActiveGroupBtn.addEventListener("click", () => {
+      if (activeGroupId !== "ALL") deleteGroup(activeGroupId);
+    });
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "company-directory-backup.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("import-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.groups) || !Array.isArray(parsed.contacts)) {
+            throw new Error("Invalid backup format");
+          }
+          state = parsed;
+          activeGroupId = "ALL";
+          saveData(state);
+          render();
+          alert("Backup imported successfully.");
+        } catch (err) {
+          alert("Could not import file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    render();
+  </script>
+</body>
+</html>
