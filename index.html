@@ -459,16 +459,12 @@
       <button type="button" class="close-btn" data-close="sheetModal">&times;</button>
     </div>
     <div class="field">
-      <label for="sheetDefaultGroup">Save Imported Contacts To Group</label>
-      <select id="sheetDefaultGroup"></select>
-    </div>
-    <div class="field">
       <label for="sheetFile">Choose .xlsx, .xls, or .csv File</label>
       <input type="file" id="sheetFile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
     </div>
     <p class="meta-note">
       Column order (header row auto-skipped):<br>
-      <strong>Col 1:</strong> Name (Required) • <strong>Col 2:</strong> Mobile (Required, 10 or 12 digits with 91) • <strong>Col 3:</strong> Post • <strong>Col 4:</strong> Location • <strong>Col 5:</strong> Email ID
+      <strong>Col 1:</strong> Name (Required) • <strong>Col 2:</strong> Mobile (Required, 10 or 12 digits with 91) • <strong>Col 3:</strong> Post • <strong>Col 4:</strong> Location • <strong>Col 5:</strong> Email ID • <strong>Col 6:</strong> Group (blank rows go to a separate <strong>Others</strong> group)
     </p>
     <button type="button" class="btn-primary" id="btnImportSheet">Import Sheet Now</button>
     <button type="button" class="btn-sm" id="btnSampleXlsx" style="width:100%; margin-top:8px; padding:10px;">Download Sample Excel (.xlsx)</button>
@@ -546,7 +542,7 @@ function loadState() {
       const contacts = Array.isArray(parsed.contacts)
         ? parsed.contacts.map(c => ({
             id: c.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-            group: c.group || groups[0],
+            group: c.group || "Others",
             name: String(c.name || "").trim(),
             mobile: normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, ""),
             post: String(c.post || "").trim(),
@@ -589,13 +585,13 @@ function esc(s) {
 function getVisibleGroups() {
   if (selectedAirline === "ALL") return state.groups;
   const prefix = selectedAirline.toLowerCase() + " ";
-  return state.groups.filter(g => g.toLowerCase().startsWith(prefix));
+  return state.groups.filter(g => g.toLowerCase().startsWith(prefix) || g === "Others");
 }
 
 function countInGroup(grp) {
   const prefix = selectedAirline === "ALL" ? "" : selectedAirline.toLowerCase() + " ";
   return state.contacts.filter(c => {
-    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix);
+    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix) || c.group === "Others";
     const okGroup = grp === "ALL" || c.group === grp;
     return okAirline && okGroup;
   }).length;
@@ -619,7 +615,7 @@ function populateGroupDropdown() {
   }
   let html = `<option value="ALL">All Groups (${countInGroup("ALL")})</option>`;
   visible.forEach(g => {
-    const label = selectedAirline === "ALL" ? g : g.slice(selectedAirline.length + 1);
+    const label = (selectedAirline === "ALL" || g === "Others") ? g : g.slice(selectedAirline.length + 1);
     html += `<option value="${esc(g)}">${esc(label)} (${countInGroup(g)})</option>`;
   });
   sel.innerHTML = html;
@@ -629,16 +625,13 @@ function populateGroupDropdown() {
 function populateModalGroupDropdowns() {
   const options = state.groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
   const cGroup = document.getElementById("cGroup");
-  const sGroup = document.getElementById("sheetDefaultGroup");
   cGroup.innerHTML = options;
-  sGroup.innerHTML = options;
 
   const preferred = (selectedGroup !== "ALL" && state.groups.includes(selectedGroup))
     ? selectedGroup
     : (state.groups[0] || "");
   if (preferred) {
     cGroup.value = preferred;
-    sGroup.value = preferred;
   }
 }
 
@@ -648,7 +641,7 @@ function render() {
   const prefix = selectedAirline === "ALL" ? "" : selectedAirline.toLowerCase() + " ";
 
   const filtered = state.contacts.filter(c => {
-    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix);
+    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix) || c.group === "Others";
     const okGroup = selectedGroup === "ALL" || c.group === selectedGroup;
     const okQuery = !q ||
       c.name.toLowerCase().includes(q) ||
@@ -899,7 +892,6 @@ function importSheetFile() {
   }
   const file = document.getElementById("sheetFile").files[0];
   if (!file) { alert("Choose an .xlsx, .xls, or .csv file first."); return; }
-  const defaultGroup = document.getElementById("sheetDefaultGroup").value;
 
   const reader = new FileReader();
   reader.onload = e => {
@@ -919,9 +911,15 @@ function importSheetFile() {
         const mobile = normalizeIndianMobile(r[1] || "");
         if (!name || !mobile) { skipped++; continue; }
 
+        const sheetGroup = String(r[5] || "").trim();
+        const group = sheetGroup || "Others";
+        if (!state.groups.includes(group)) {
+          state.groups.push(group);
+        }
+
         state.contacts.push({
           id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5),
-          group: defaultGroup,
+          group,
           name,
           mobile,
           post: String(r[2] || "").trim(),
@@ -931,7 +929,7 @@ function importSheetFile() {
         added++;
       }
 
-      selectedGroup = defaultGroup;
+      if (added > 0) selectedGroup = "ALL";
       saveState();
       populateGroupDropdown();
       render();
@@ -950,9 +948,9 @@ function downloadSampleXLSX() {
     return;
   }
   const ws = XLSX.utils.aoa_to_sheet([
-    ["Name", "Mobile Number", "Post", "Location", "Email ID"],
-    ["Amit Sharma", "9876543210", "B1 AME", "HYD", "amit@fly91.in"],
-    ["Suresh Nair", "919123456789", "Cabin Crew", "GOX", ""]
+    ["Name", "Mobile Number", "Post", "Location", "Email ID", "Group"],
+    ["Amit Sharma", "9876543210", "B1 AME", "HYD", "amit@fly91.in", "Fly91 B1 AME line maintenance"],
+    ["Suresh Nair", "919123456789", "Cabin Crew", "GOX", "", ""]
   ]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Contacts");
@@ -990,7 +988,6 @@ function bindEvents() {
 
   document.getElementById("btnOpenSheet").addEventListener("click", () => {
     document.getElementById("sheetFile").value = "";
-    populateModalGroupDropdowns();
     openModal("sheetModal");
   });
 
