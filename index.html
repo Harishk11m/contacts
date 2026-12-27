@@ -4,146 +4,365 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Airline Contact Directory</title>
-<!-- SheetJS for reading .xlsx / .xls / .csv files directly in the browser -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   :root {
     --bg: #000000;
     --surface: #0d0d0d;
-    --card: #121212;
+    --card: #141414;
     --border: #262626;
-    --text: #f1f1f1;
-    --muted: #8a8a8a;
+    --text: #f3f3f3;
+    --muted: #9a9a9a;
     --accent: #00c853;
-    --accent-dim: rgba(0, 200, 83, 0.15);
+    --accent-dim: rgba(0, 200, 83, 0.16);
     --danger: #ff453a;
     --blue: #0a84ff;
-    --wa: #25D366;
+    --wa: #25d366;
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 90px; }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
 
-  /* Header & Controls */
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 96px;
+  }
+
+  button, input, select {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
   header {
-    position: sticky; top: 0; z-index: 20;
-    background: var(--bg); border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
     padding: 12px 14px;
   }
-  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .app-title { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.3px; color: var(--text); }
-  .header-btns { display: flex; gap: 6px; }
+
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .app-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .header-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
   .btn-sm {
-    background: var(--card); color: var(--text); border: 1px solid var(--border);
-    padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
   }
-  .btn-sm.accent { border-color: var(--accent); color: var(--accent); }
 
-  .search-input, .select-input {
-    width: 100%; background: var(--surface); color: var(--text);
-    border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px 12px; font-size: 0.9rem; outline: none;
+  .btn-sm.accent {
+    border-color: var(--accent);
+    color: var(--accent);
   }
-  .search-input:focus, .select-input:focus { border-color: var(--accent); }
-  .filter-row { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
-  /* Gesture hint bar */
+  .search-input,
+  .select-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .search-input:focus,
+  .select-input:focus {
+    border-color: var(--accent);
+  }
+
+  .filter-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
   .hint-bar {
-    font-size: 0.7rem; color: var(--muted); text-align: center;
-    padding: 6px 14px 2px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 7px 14px 2px;
   }
 
-  /* Swipe Wrapper & Compact 1-2 Line Tiles */
-  .list-container { padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .list-container {
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
   .swipe-wrap {
-    position: relative; border-radius: 10px; overflow: hidden;
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
     background: var(--card);
     touch-action: pan-y;
-    user-select: none; -webkit-user-select: none;
   }
+
   .swipe-bg {
-    position: absolute; inset: 0; display: flex; align-items: center;
-    justify-content: space-between; padding: 0 18px;
-    font-size: 0.8rem; font-weight: 700; pointer-events: none;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    pointer-events: none;
   }
-  .bg-wa { color: #000; opacity: 0; transition: opacity 0.15s; }
-  .bg-sms { color: #fff; opacity: 0; transition: opacity 0.15s; }
+
+  .bg-wa { color: #000000; opacity: 0; transition: opacity 0.12s; }
+  .bg-sms { color: #ffffff; opacity: 0; transition: opacity 0.12s; }
 
   .contact-tile {
-    position: relative; z-index: 2;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 10px; padding: 10px 12px; cursor: pointer;
-    display: flex; flex-direction: column; gap: 3px;
-    transition: transform 0.2s ease, background 0.15s;
+    position: relative;
+    z-index: 2;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: transform 0.18s ease, background 0.15s;
     will-change: transform;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  .contact-tile.swiping { transition: none; }
-  .contact-tile:active { background: #1c1c1c; }
-  .tile-line1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .tile-name { font-size: 0.95rem; font-weight: 600; color: var(--text); }
-  .tile-loc { font-size: 0.76rem; color: var(--accent); white-space: nowrap; }
-  .tile-line2 { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 0.9rem; }
+  .contact-tile.swiping {
+    transition: none;
+  }
 
-  /* Floating Expandable Button */
-  .fab-wrap { position: fixed; right: 16px; bottom: 18px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .tile-line1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .tile-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .tile-loc {
+    font-size: 0.76rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .tile-line2 {
+    font-size: 0.76rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 44px 20px;
+    font-size: 0.9rem;
+  }
+
   .fab {
-    width: 56px; height: 56px; border-radius: 50%;
-    background: var(--accent); color: #000; border: none;
-    font-size: 1.8rem; font-weight: 700; cursor: pointer;
+    position: fixed;
+    right: 16px;
+    bottom: 18px;
+    z-index: 30;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000000;
+    border: none;
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1;
     box-shadow: 0 4px 16px rgba(0, 200, 83, 0.35);
-    display: flex; align-items: center; justify-content: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  /* Modals / Sheets */
   .overlay {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
-    z-index: 40; display: none; align-items: flex-end; justify-content: center;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 40;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
   }
-  .overlay.open { display: flex; }
-  .sheet {
-    background: #0a0a0a; border: 1px solid var(--border);
-    border-bottom: none; border-radius: 16px 16px 0 0;
-    width: 100%; max-width: 500px; padding: 18px 16px 24px;
-    max-height: 90vh; overflow-y: auto;
-  }
-  .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-  .sheet-title { font-size: 1rem; font-weight: 700; }
-  .close-btn { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; }
 
-  .field { margin-bottom: 10px; }
-  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-  .field input, .field select {
-    width: 100%; background: var(--card); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px; font-size: 0.9rem; outline: none;
+  .overlay.open {
+    display: flex;
   }
-  .field input:focus, .field select:focus { border-color: var(--accent); }
-  .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; font-size: 0.86rem; }
-  .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
-  .err-msg { color: var(--danger); font-size: 0.78rem; margin-top: 4px; display: none; }
+
+  .sheet {
+    background: #0b0b0b;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    width: 100%;
+    max-width: 520px;
+    padding: 18px 16px 26px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .sheet-title {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .close-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    width: 34px;
+    height: 34px;
+    font-size: 1.2rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .field {
+    margin-bottom: 10px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .field input,
+  .field select {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--accent);
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 12px;
+    font-size: 0.86rem;
+  }
+
+  .checkbox-row input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+  }
+
+  .err-msg {
+    color: var(--danger);
+    font-size: 0.78rem;
+    margin-top: 4px;
+    display: none;
+  }
 
   .btn-primary {
-    width: 100%; background: var(--accent); color: #000;
-    border: none; border-radius: 10px; padding: 12px;
-    font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 6px;
+    width: 100%;
+    background: var(--accent);
+    color: #000000;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-top: 6px;
   }
 
-  /* Action Grid in Contact Detail Sheet */
-  .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
-  .action-btn {
-    background: var(--card); border: 1px solid var(--border);
-    color: var(--text); border-radius: 10px; padding: 12px 6px;
-    font-size: 0.78rem; font-weight: 600; text-decoration: none;
-    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
   }
+
+  .action-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
   .action-btn.call { border-color: var(--accent); color: var(--accent); }
   .action-btn.wa { border-color: var(--wa); color: var(--wa); }
   .action-btn.sms { border-color: var(--blue); color: var(--blue); }
-  .action-btn.del { border-color: var(--danger); color: var(--danger); }
+  .action-btn.del { border-color: var(--danger); color: var(--danger); grid-column: span 3; }
+  .action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-  .meta-note { font-size: 0.75rem; color: var(--muted); line-height: 1.45; margin-top: 8px; }
+  .meta-note {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-top: 8px;
+  }
 </style>
 </head>
 <body>
@@ -152,14 +371,15 @@
   <div class="top-row">
     <div class="app-title">Aviation Directory</div>
     <div class="header-btns">
-      <button class="btn-sm accent" onclick="openAirlineModal()">+ Airline</button>
-      <button class="btn-sm" onclick="openSheetModal()">Import Sheet</button>
+      <button type="button" class="btn-sm accent" id="btnOpenAirline">+ Airline</button>
+      <button type="button" class="btn-sm" id="btnOpenSheet">Import Sheet</button>
+      <button type="button" class="btn-sm" id="btnExportJson">Backup</button>
     </div>
   </div>
-  <input type="text" id="searchInput" class="search-input" placeholder="Search name, post, location, group..." oninput="render()">
+  <input type="text" id="searchInput" class="search-input" placeholder="Search name, post, location, group...">
   <div class="filter-row">
-    <select id="airlineFilter" class="select-input" onchange="onAirlineChange()"></select>
-    <select id="groupSelect" class="select-input" onchange="onGroupChange()"></select>
+    <select id="airlineFilter" class="select-input"></select>
+    <select id="groupSelect" class="select-input"></select>
   </div>
 </header>
 
@@ -167,42 +387,39 @@
 
 <div id="contactList" class="list-container"></div>
 
-<!-- Floating Action Button -->
-<div class="fab-wrap">
-  <button class="fab" title="Add Contact" onclick="openAddContactModal()">+</button>
-</div>
+<button type="button" class="fab" id="btnFabAdd" title="Add Contact">+</button>
 
 <!-- Add Contact Modal -->
-<div id="contactModal" class="overlay" onclick="bgClose(event, 'contactModal')">
+<div id="contactModal" class="overlay">
   <div class="sheet">
     <div class="sheet-header">
       <div class="sheet-title">Add New Contact</div>
-      <button class="close-btn" onclick="closeModal('contactModal')">&times;</button>
+      <button type="button" class="close-btn" data-close="contactModal">&times;</button>
     </div>
-    <form id="contactForm" onsubmit="saveContact(event)">
+    <form id="contactForm">
       <div class="field">
-        <label>Group *</label>
-        <select id="cGroup" required onchange="rememberGroupSelection(this.value)"></select>
+        <label for="cGroup">Group *</label>
+        <select id="cGroup" required></select>
       </div>
       <div class="field">
-        <label>Name *</label>
+        <label for="cName">Name *</label>
         <input type="text" id="cName" required placeholder="e.g. Rajesh Kumar">
       </div>
       <div class="field">
-        <label>Mobile Number (10 digits or 12 digits with 91) *</label>
-        <input type="tel" id="cMobile" maxlength="12" inputmode="numeric" required placeholder="9876543210 or 919876543210" oninput="validateMobileLive()">
+        <label for="cMobile">Mobile Number (10 digits or 12 digits with 91) *</label>
+        <input type="tel" id="cMobile" maxlength="12" inputmode="numeric" required placeholder="9876543210 or 919876543210">
         <div id="mobileErr" class="err-msg">Enter 10 digits or 12 digits starting with 91 (e.g. 919876543210).</div>
       </div>
       <div class="field">
-        <label>Post / Designation (Optional)</label>
+        <label for="cPost">Post / Designation (Optional)</label>
         <input type="text" id="cPost" placeholder="e.g. B1 AME / Senior Tech">
       </div>
       <div class="field">
-        <label>Location / Station (Optional)</label>
+        <label for="cLocation">Location / Station (Optional)</label>
         <input type="text" id="cLocation" placeholder="e.g. HYD / NMI / GOX">
       </div>
       <div class="field">
-        <label>Email ID (Optional)</label>
+        <label for="cEmail">Email ID (Optional)</label>
         <input type="email" id="cEmail" placeholder="name@fly91.in">
       </div>
       <button type="submit" class="btn-primary">Save Contact</button>
@@ -210,16 +427,16 @@
   </div>
 </div>
 
-<!-- Add Airline / Company Modal -->
-<div id="airlineModal" class="overlay" onclick="bgClose(event, 'airlineModal')">
+<!-- Add Airline Modal -->
+<div id="airlineModal" class="overlay">
   <div class="sheet">
     <div class="sheet-header">
       <div class="sheet-title">Add Airline / Company</div>
-      <button class="close-btn" onclick="closeModal('airlineModal')">&times;</button>
+      <button type="button" class="close-btn" data-close="airlineModal">&times;</button>
     </div>
-    <form onsubmit="addAirline(event)">
+    <form id="airlineForm">
       <div class="field">
-        <label>Airline / Company Name *</label>
+        <label for="aName">Airline / Company Name *</label>
         <input type="text" id="aName" required placeholder="e.g. IndiGo, Air India, Akasa">
       </div>
       <label class="checkbox-row">
@@ -229,48 +446,44 @@
       <p class="meta-note">
         Auto-creates: B1 AME line maintenance, B2 AME line maintenance, B1 Tech force, B2 tech force, cabin crew, cockpit crew, commercial, security, quality, camo, head office, HR team, medical team, helper and loader, driver, others.
       </p>
-      <button type="submit" class="btn-primary" style="margin-top:14px;">Create Groups</button>
+      <button type="submit" class="btn-primary">Create Groups</button>
     </form>
   </div>
 </div>
 
-<!-- Excel / Sheet Import Modal -->
-<div id="sheetModal" class="overlay" onclick="bgClose(event, 'sheetModal')">
+<!-- Sheet Import Modal -->
+<div id="sheetModal" class="overlay">
   <div class="sheet">
     <div class="sheet-header">
       <div class="sheet-title">Import Excel / Sheet File</div>
-      <button class="close-btn" onclick="closeModal('sheetModal')">&times;</button>
+      <button type="button" class="close-btn" data-close="sheetModal">&times;</button>
     </div>
     <div class="field">
-      <label>Save Imported Contacts To Group</label>
-      <select id="sheetDefaultGroup" onchange="rememberGroupSelection(this.value)"></select>
+      <label for="sheetDefaultGroup">Save Imported Contacts To Group</label>
+      <select id="sheetDefaultGroup"></select>
     </div>
     <div class="field">
-      <label>Choose .xlsx, .xls, or .csv File</label>
+      <label for="sheetFile">Choose .xlsx, .xls, or .csv File</label>
       <input type="file" id="sheetFile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
     </div>
     <p class="meta-note">
-      Column order (first row skipped if it's a header):<br>
-      <strong>Col 1:</strong> Name *(Required)*<br>
-      <strong>Col 2:</strong> Mobile Number *(Required, 10 digits or 12 digits with 91)*<br>
-      <strong>Col 3:</strong> Post *(Optional)*<br>
-      <strong>Col 4:</strong> Location *(Optional)*<br>
-      <strong>Col 5:</strong> Email ID *(Optional)*
+      Column order (header row auto-skipped):<br>
+      <strong>Col 1:</strong> Name (Required) • <strong>Col 2:</strong> Mobile (Required, 10 or 12 digits with 91) • <strong>Col 3:</strong> Post • <strong>Col 4:</strong> Location • <strong>Col 5:</strong> Email ID
     </p>
-    <button class="btn-primary" style="margin-top:12px;" onclick="importSheetFile()">Import Sheet Now</button>
-    <button class="btn-sm" style="width:100%; margin-top:8px; padding:10px;" onclick="downloadSampleXLSX()">Download Sample Excel (.xlsx)</button>
+    <button type="button" class="btn-primary" id="btnImportSheet">Import Sheet Now</button>
+    <button type="button" class="btn-sm" id="btnSampleXlsx" style="width:100%; margin-top:8px; padding:10px;">Download Sample Excel (.xlsx)</button>
   </div>
 </div>
 
-<!-- Contact Action Sheet (Long Press) -->
-<div id="actionModal" class="overlay" onclick="bgClose(event, 'actionModal')">
+<!-- Action Sheet Modal -->
+<div id="actionModal" class="overlay">
   <div class="sheet">
     <div class="sheet-header">
       <div>
         <div id="actName" class="sheet-title">Name</div>
-        <div id="actSub" class="meta-note" style="margin-top:2px;">Post • Location • Group</div>
+        <div id="actSub" class="meta-note" style="margin-top:2px;"></div>
       </div>
-      <button class="close-btn" onclick="closeModal('actionModal')">&times;</button>
+      <button type="button" class="close-btn" data-close="actionModal">&times;</button>
     </div>
     <div class="action-grid" id="actionGrid"></div>
   </div>
@@ -297,31 +510,49 @@ const AIRLINE_GROUPS = [
 ];
 
 const STORAGE_KEY = "aviation_dir_v1";
-const SWIPE_THRESHOLD = 90;   // px to trigger WhatsApp / SMS
-const TAP_MAX_MOVE = 8;       // strict tap vs. drag threshold
-const LONG_PRESS_MS = 500;    // ms hold to open options
+const SWIPE_THRESHOLD = 90;
+const TAP_MAX_MOVE = 8;
+const LONG_PRESS_MS = 500;
 
 let state = loadState();
 let selectedAirline = state.lastAirline || "ALL";
 let selectedGroup = state.lastGroup || "ALL";
+let activeActionContactId = null;
+
+function normalizeIndianMobile(val) {
+  const digits = String(val || "").replace(/\D/g, "");
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  return "";
+}
 
 function loadState() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved);
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
       const airlines = Array.isArray(parsed.airlines) && parsed.airlines.length ? parsed.airlines : ["Fly91"];
-      const groups = Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : AIRLINE_GROUPS.map(g => `Fly91 ${g}`);
+      const groups = Array.isArray(parsed.groups) && parsed.groups.length
+        ? [...parsed.groups]
+        : AIRLINE_GROUPS.map(g => `Fly91 ${g}`);
 
       airlines.forEach(airline => {
-        ["cabin crew", "cockpit crew"].forEach(newGrp => {
-          const full = `${airline} ${newGrp}`;
+        AIRLINE_GROUPS.forEach(g => {
+          const full = `${airline} ${g}`;
           if (!groups.includes(full)) groups.push(full);
         });
       });
 
       const contacts = Array.isArray(parsed.contacts)
-        ? parsed.contacts.map(c => ({ ...c, mobile: normalizeIndianMobile(c.mobile) || String(c.mobile || "") }))
+        ? parsed.contacts.map(c => ({
+            id: c.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+            group: c.group || groups[0],
+            name: String(c.name || "").trim(),
+            mobile: normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, ""),
+            post: String(c.post || "").trim(),
+            location: String(c.location || "").trim(),
+            email: String(c.email || "").trim()
+          })).filter(c => c.name && c.mobile)
         : [];
 
       return {
@@ -331,8 +562,9 @@ function loadState() {
         lastAirline: parsed.lastAirline || "ALL",
         lastGroup: parsed.lastGroup || "ALL"
       };
-    } catch (e) {}
-  }
+    }
+  } catch (err) {}
+
   return {
     airlines: ["Fly91"],
     groups: AIRLINE_GROUPS.map(g => `Fly91 ${g}`),
@@ -348,38 +580,45 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-function init() {
-  populateAirlineDropdown();
-  populateGroupDropdown();
-  render();
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+function getVisibleGroups() {
+  if (selectedAirline === "ALL") return state.groups;
+  const prefix = selectedAirline.toLowerCase() + " ";
+  return state.groups.filter(g => g.toLowerCase().startsWith(prefix));
+}
+
+function countInGroup(grp) {
+  const prefix = selectedAirline === "ALL" ? "" : selectedAirline.toLowerCase() + " ";
+  return state.contacts.filter(c => {
+    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix);
+    const okGroup = grp === "ALL" || c.group === grp;
+    return okAirline && okGroup;
+  }).length;
 }
 
 function populateAirlineDropdown() {
   const sel = document.getElementById("airlineFilter");
-  sel.innerHTML = `<option value="ALL">All Airlines / Companies</option>` +
-    state.airlines.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
   if (selectedAirline !== "ALL" && !state.airlines.includes(selectedAirline)) {
     selectedAirline = "ALL";
   }
+  sel.innerHTML = `<option value="ALL">All Airlines / Companies</option>` +
+    state.airlines.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
   sel.value = selectedAirline;
-}
-
-function getVisibleGroups() {
-  return selectedAirline === "ALL"
-    ? state.groups
-    : state.groups.filter(g => g.toLowerCase().startsWith(selectedAirline.toLowerCase() + " "));
 }
 
 function populateGroupDropdown() {
   const sel = document.getElementById("groupSelect");
-  const visibleGroups = getVisibleGroups();
-
-  if (selectedGroup !== "ALL" && !visibleGroups.includes(selectedGroup)) {
+  const visible = getVisibleGroups();
+  if (selectedGroup !== "ALL" && !visible.includes(selectedGroup)) {
     selectedGroup = "ALL";
   }
-
   let html = `<option value="ALL">All Groups (${countInGroup("ALL")})</option>`;
-  visibleGroups.forEach(g => {
+  visible.forEach(g => {
     const label = selectedAirline === "ALL" ? g : g.slice(selectedAirline.length + 1);
     html += `<option value="${esc(g)}">${esc(label)} (${countInGroup(g)})</option>`;
   });
@@ -396,71 +635,36 @@ function populateModalGroupDropdowns() {
 
   const preferred = (selectedGroup !== "ALL" && state.groups.includes(selectedGroup))
     ? selectedGroup
-    : (state.lastGroup && state.groups.includes(state.lastGroup) ? state.lastGroup : state.groups[0]);
-
+    : (state.groups[0] || "");
   if (preferred) {
     cGroup.value = preferred;
     sGroup.value = preferred;
   }
 }
 
-function onAirlineChange() {
-  selectedAirline = document.getElementById("airlineFilter").value;
-  selectedGroup = "ALL";
-  saveState();
-  populateGroupDropdown();
-  render();
-}
-
-function onGroupChange() {
-  selectedGroup = document.getElementById("groupSelect").value;
-  saveState();
-  render();
-}
-
-function rememberGroupSelection(groupValue) {
-  if (!groupValue || !state.groups.includes(groupValue)) return;
-  selectedGroup = groupValue;
-  const matchedAirline = state.airlines.find(a => groupValue.toLowerCase().startsWith(a.toLowerCase() + " "));
-  if (matchedAirline && selectedAirline !== "ALL") {
-    selectedAirline = matchedAirline;
-    populateAirlineDropdown();
-  }
-  saveState();
-  populateGroupDropdown();
-  render();
-}
-
-function countInGroup(grp) {
-  return state.contacts.filter(c => {
-    const matchAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(selectedAirline.toLowerCase() + " ");
-    const matchGroup = grp === "ALL" || c.group === grp;
-    return matchAirline && matchGroup;
-  }).length;
-}
-
 function render() {
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
   const list = document.getElementById("contactList");
+  const prefix = selectedAirline === "ALL" ? "" : selectedAirline.toLowerCase() + " ";
 
   const filtered = state.contacts.filter(c => {
-    const matchAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(selectedAirline.toLowerCase() + " ");
-    const matchGroup = selectedGroup === "ALL" || c.group === selectedGroup;
-    const matchQ = !q ||
+    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix);
+    const okGroup = selectedGroup === "ALL" || c.group === selectedGroup;
+    const okQuery = !q ||
       c.name.toLowerCase().includes(q) ||
-      (c.post || "").toLowerCase().includes(q) ||
-      (c.location || "").toLowerCase().includes(q) ||
+      c.post.toLowerCase().includes(q) ||
+      c.location.toLowerCase().includes(q) ||
       c.group.toLowerCase().includes(q);
-    return matchAirline && matchGroup && matchQ;
+    return okAirline && okGroup && okQuery;
   });
 
-  if (filtered.length === 0) {
-    list.innerHTML = `<div class="empty-state">No contacts found. Tap <strong>+</strong> to add a contact or use <strong>Import Sheet</strong>.</div>`;
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state">No contacts found. Tap <strong>+</strong> to add or <strong>Import Sheet</strong>.</div>`;
     return;
   }
 
   list.innerHTML = filtered.map(c => `
-    <div class="swipe-wrap" data-id="${c.id}">
+    <div class="swipe-wrap" data-id="${esc(c.id)}">
       <div class="swipe-bg">
         <span class="bg-wa">WhatsApp</span>
         <span class="bg-sms">SMS</span>
@@ -468,47 +672,37 @@ function render() {
       <div class="contact-tile">
         <div class="tile-line1">
           <span class="tile-name">${esc(c.name)}</span>
-          <span class="tile-loc">${esc(c.location || "")}</span>
+          <span class="tile-loc">${esc(c.location)}</span>
         </div>
         <div class="tile-line2">${c.post ? esc(c.post) + " • " : ""}${esc(c.group)}</div>
       </div>
     </div>
   `).join("");
 
-  attachTileGestures();
+  attachGestures();
 }
 
-/* Mobile 10-Digit / 12-Digit (91-prefixed) Indian Normalization */
-function normalizeIndianMobile(val) {
-  const digits = String(val || "").replace(/\D/g, "");
-  if (digits.length === 10) return digits;
-  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
-  return "";
-}
-
-/* Direct WhatsApp launcher (avoids popup blocker on swipe) */
 function openWhatsApp(mobile) {
-  const tenDigit = normalizeIndianMobile(mobile);
-  if (!tenDigit) return;
-  window.location.href = `https://wa.me/91${tenDigit}`;
+  const ten = normalizeIndianMobile(mobile);
+  if (!ten) return;
+  window.location.href = `https://wa.me/91${ten}`;
 }
 
-/* Touch & Mouse Gesture Handler */
-function attachTileGestures() {
+function attachGestures() {
   document.querySelectorAll(".swipe-wrap").forEach(wrap => {
-    const id = wrap.getAttribute("data-id");
-    const contact = state.contacts.find(x => x.id === id);
+    const id = wrap.dataset.id;
+    const contact = state.contacts.find(c => c.id === id);
     if (!contact) return;
 
     const tile = wrap.querySelector(".contact-tile");
     const bgWa = wrap.querySelector(".bg-wa");
     const bgSms = wrap.querySelector(".bg-sms");
+    const ten = normalizeIndianMobile(contact.mobile) || contact.mobile;
 
     let startX = 0, startY = 0, deltaX = 0;
-    let isScrolling = false, isLongPress = false, longPressTimer = null;
-    let active = false;
+    let tracking = false, scrolling = false, longPressed = false, timer = null;
 
-    const resetVisual = () => {
+    const reset = () => {
       tile.classList.remove("swiping");
       tile.style.transform = "translateX(0)";
       wrap.style.background = "var(--card)";
@@ -516,41 +710,41 @@ function attachTileGestures() {
       bgSms.style.opacity = "0";
     };
 
-    const startGesture = (x, y) => {
+    const onStart = (x, y) => {
       startX = x;
       startY = y;
       deltaX = 0;
-      isScrolling = false;
-      isLongPress = false;
-      active = true;
-      longPressTimer = setTimeout(() => {
-        if (!active || Math.abs(deltaX) > TAP_MAX_MOVE || isScrolling) return;
-        isLongPress = true;
+      tracking = true;
+      scrolling = false;
+      longPressed = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!tracking || scrolling || Math.abs(deltaX) > TAP_MAX_MOVE) return;
+        longPressed = true;
         if (navigator.vibrate) navigator.vibrate(25);
-        resetVisual();
+        reset();
         openActionSheet(id);
       }, LONG_PRESS_MS);
     };
 
-    const moveGesture = (x, y, e) => {
-      if (!active || isLongPress) return;
+    const onMove = (x, y, e) => {
+      if (!tracking || longPressed) return;
       deltaX = x - startX;
       const deltaY = y - startY;
 
-      if (Math.abs(deltaY) > 10 && Math.abs(deltaY) > Math.abs(deltaX)) {
-        isScrolling = true;
-        clearTimeout(longPressTimer);
-        resetVisual();
+      if (Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
+        scrolling = true;
+        clearTimeout(timer);
+        reset();
         return;
       }
 
       if (Math.abs(deltaX) > TAP_MAX_MOVE) {
-        clearTimeout(longPressTimer);
+        clearTimeout(timer);
         if (e && e.cancelable) e.preventDefault();
         tile.classList.add("swiping");
         const clamped = Math.max(-120, Math.min(120, deltaX));
         tile.style.transform = `translateX(${clamped}px)`;
-
         if (deltaX > 0) {
           wrap.style.background = "var(--wa)";
           bgWa.style.opacity = Math.min(1, deltaX / SWIPE_THRESHOLD);
@@ -563,288 +757,337 @@ function attachTileGestures() {
       }
     };
 
-    const endGesture = () => {
-      if (!active) return;
-      active = false;
-      clearTimeout(longPressTimer);
+    const onEnd = () => {
+      if (!tracking) return;
+      tracking = false;
+      clearTimeout(timer);
 
-      if (isLongPress || isScrolling) {
-        resetVisual();
+      if (longPressed || scrolling) {
+        reset();
         return;
       }
 
-      const tenDigit = normalizeIndianMobile(contact.mobile) || String(contact.mobile || "").replace(/\D/g, "");
-
       if (deltaX >= SWIPE_THRESHOLD) {
-        resetVisual();
+        reset();
         openWhatsApp(contact.mobile);
       } else if (deltaX <= -SWIPE_THRESHOLD) {
-        resetVisual();
-        window.location.href = `sms:${tenDigit}`;
+        reset();
+        window.location.href = `sms:${ten}`;
       } else if (Math.abs(deltaX) <= TAP_MAX_MOVE) {
-        resetVisual();
-        window.location.href = `tel:${tenDigit}`;
+        reset();
+        window.location.href = `tel:${ten}`;
       } else {
-        resetVisual();
+        reset();
       }
     };
 
     tile.addEventListener("touchstart", e => {
       const t = e.touches[0];
-      startGesture(t.clientX, t.clientY);
+      onStart(t.clientX, t.clientY);
     }, { passive: true });
 
     tile.addEventListener("touchmove", e => {
       const t = e.touches[0];
-      moveGesture(t.clientX, t.clientY, e);
+      onMove(t.clientX, t.clientY, e);
     }, { passive: false });
 
-    tile.addEventListener("touchend", endGesture);
-    tile.addEventListener("touchcancel", () => {
-      active = false;
-      clearTimeout(longPressTimer);
-      resetVisual();
-    });
+    tile.addEventListener("touchend", onEnd);
+    tile.addEventListener("touchcancel", () => { tracking = false; clearTimeout(timer); reset(); });
 
     tile.addEventListener("contextmenu", e => {
       e.preventDefault();
-      clearTimeout(longPressTimer);
+      clearTimeout(timer);
       openActionSheet(id);
     });
 
-    // Mouse fallback for desktop testing
     tile.addEventListener("mousedown", e => {
       if (e.button !== 0) return;
-      startGesture(e.clientX, e.clientY);
+      onStart(e.clientX, e.clientY);
     });
-    tile.addEventListener("mousemove", e => {
-      if (!active) return;
-      moveGesture(e.clientX, e.clientY, e);
+    window.addEventListener("mousemove", e => {
+      if (tracking) onMove(e.clientX, e.clientY, e);
     });
-    tile.addEventListener("mouseup", endGesture);
-    tile.addEventListener("mouseleave", () => {
-      if (!active) return;
-      active = false;
-      clearTimeout(longPressTimer);
-      resetVisual();
+    window.addEventListener("mouseup", () => {
+      if (tracking) onEnd();
     });
   });
 }
 
-/* Modals */
-function openAddContactModal() {
-  document.getElementById("contactForm").reset();
-  document.getElementById("mobileErr").style.display = "none";
-  populateModalGroupDropdowns();
-  document.getElementById("contactModal").classList.add("open");
-}
-
-function openAirlineModal() {
-  document.getElementById("aName").value = "";
-  document.getElementById("isAirline").checked = true;
-  document.getElementById("airlineModal").classList.add("open");
-}
-
-function openSheetModal() {
-  document.getElementById("sheetFile").value = "";
-  populateModalGroupDropdowns();
-  document.getElementById("sheetModal").classList.add("open");
+function openModal(id) {
+  document.getElementById(id).classList.add("open");
 }
 
 function closeModal(id) {
   document.getElementById(id).classList.remove("open");
 }
 
-function bgClose(e, id) {
-  if (e.target.id === id) closeModal(id);
-}
-
-function validateMobileLive() {
-  const input = document.getElementById("cMobile");
-  const digits = String(input.value || "").replace(/\D/g, "").slice(0, 12);
-  input.value = digits;
-
-  const err = document.getElementById("mobileErr");
-  const valid = normalizeIndianMobile(digits) !== "";
-  err.textContent = "Enter 10 digits or 12 digits starting with 91 (e.g. 919876543210).";
-  err.style.display = (digits.length > 0 && !valid) ? "block" : "none";
-}
-
-function saveContact(e) {
-  e.preventDefault();
-  const mobile = normalizeIndianMobile(document.getElementById("cMobile").value);
-  if (!mobile) {
-    document.getElementById("mobileErr").style.display = "block";
-    return;
-  }
-  const chosenGroup = document.getElementById("cGroup").value;
-  const contact = {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    group: chosenGroup,
-    name: document.getElementById("cName").value.trim(),
-    mobile: mobile,
-    post: document.getElementById("cPost").value.trim(),
-    location: document.getElementById("cLocation").value.trim(),
-    email: document.getElementById("cEmail").value.trim()
-  };
-  state.contacts.unshift(contact);
-  selectedGroup = chosenGroup;
-  saveState();
-  closeModal("contactModal");
-  populateGroupDropdown();
-  render();
-}
-
-/* Add Airline / Company */
-function addAirline(e) {
-  e.preventDefault();
-  const name = document.getElementById("aName").value.trim();
-  if (!name) return;
-  const isAirline = document.getElementById("isAirline").checked;
-
-  if (!state.airlines.some(a => a.toLowerCase() === name.toLowerCase())) {
-    state.airlines.push(name);
-  }
-  let firstCreatedGroup = "ALL";
-  if (isAirline) {
-    AIRLINE_GROUPS.forEach((g, idx) => {
-      const full = `${name} ${g}`;
-      if (idx === 0) firstCreatedGroup = full;
-      if (!state.groups.includes(full)) state.groups.push(full);
-    });
-  } else {
-    const full = `${name} others`;
-    firstCreatedGroup = full;
-    if (!state.groups.includes(full)) state.groups.push(full);
-  }
-
-  selectedAirline = name;
-  selectedGroup = firstCreatedGroup;
-  saveState();
-  populateAirlineDropdown();
-  populateGroupDropdown();
-  render();
-  closeModal("airlineModal");
-}
-
-/* Contact Action Sheet (Long Press) */
 function openActionSheet(id) {
   const c = state.contacts.find(x => x.id === id);
   if (!c) return;
-  const tenDigit = normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, "");
+  activeActionContactId = id;
+  const ten = normalizeIndianMobile(c.mobile) || c.mobile;
+
   document.getElementById("actName").textContent = c.name;
-  const metaParts = [c.post, c.location, c.group].filter(Boolean);
-  document.getElementById("actSub").textContent = metaParts.join(" • ");
+  document.getElementById("actSub").textContent = [c.post, c.location, c.group].filter(Boolean).join(" • ");
 
-  const grid = document.getElementById("actionGrid");
-  const emailBtn = c.email
-    ? `<a class="action-btn" href="mailto:${encodeURIComponent(c.email)}"><span>✉️</span>Email</a>`
-    : `<div class="action-btn" style="opacity:0.35;pointer-events:none;"><span>✉️</span>No Email</div>`;
-
-  grid.innerHTML = `
-    <a class="action-btn call" href="tel:${tenDigit}"><span>📞</span>Call</a>
-    <a class="action-btn wa" href="https://wa.me/91${tenDigit}"><span>💬</span>WhatsApp</a>
-    <a class="action-btn sms" href="sms:${tenDigit}"><span>✉️</span>SMS</a>
-    ${emailBtn}
-    <button class="action-btn" onclick="downloadVCard('${c.id}')"><span>💾</span>Save Phone</button>
-    <button class="action-btn" onclick="shareContact('${c.id}')"><span>🔗</span>Share</button>
-    <button class="action-btn del" style="grid-column: span 3;" onclick="deleteContact('${c.id}')">Delete Contact</button>
+  document.getElementById("actionGrid").innerHTML = `
+    <button type="button" class="action-btn call" data-act="call"><span>📞</span>Call</button>
+    <button type="button" class="action-btn wa" data-act="wa"><span>💬</span>WhatsApp</button>
+    <button type="button" class="action-btn sms" data-act="sms"><span>✉️</span>SMS</button>
+    <button type="button" class="action-btn" data-act="email" ${c.email ? "" : "disabled"}><span>📧</span>Email</button>
+    <button type="button" class="action-btn" data-act="vcf"><span>💾</span>Save Phone</button>
+    <button type="button" class="action-btn" data-act="share"><span>🔗</span>Share</button>
+    <button type="button" class="action-btn del" data-act="delete">Delete Contact</button>
   `;
-  document.getElementById("actionModal").classList.add("open");
+  openModal("actionModal");
 }
 
-function downloadVCard(id) {
-  const c = state.contacts.find(x => x.id === id);
+function handleActionClick(act) {
+  const c = state.contacts.find(x => x.id === activeActionContactId);
   if (!c) return;
-  const tenDigit = normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, "");
-  const vcf = [
-    "BEGIN:VCARD",
-    "VERSION:3.0",
-    `FN:${c.name}`,
-    `ORG:${c.group}`,
-    c.post ? `TITLE:${c.post}` : "",
-    `TEL;TYPE=CELL:+91${tenDigit}`,
-    c.email ? `EMAIL:${c.email}` : "",
-    c.location ? `ADR;TYPE=WORK:;;${c.location};;;;` : "",
-    "END:VCARD"
-  ].filter(Boolean).join("\n");
+  const ten = normalizeIndianMobile(c.mobile) || c.mobile;
 
-  const blob = new Blob([vcf], { type: "text/vcard" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${c.name.replace(/\s+/g, "_")}.vcf`;
-  a.click();
-}
-
-function shareContact(id) {
-  const c = state.contacts.find(x => x.id === id);
-  if (!c) return;
-  const tenDigit = normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, "");
-  const lines = [
-    c.name,
-    c.post ? `Post: ${c.post}` : "",
-    c.location ? `Location: ${c.location}` : "",
-    `Group: ${c.group}`,
-    `Mobile: ${tenDigit}`,
-    c.email ? `Email: ${c.email}` : ""
-  ].filter(Boolean).join("\n");
-
-  if (navigator.share) {
-    navigator.share({ title: c.name, text: lines }).catch(() => {});
-  } else {
-    navigator.clipboard.writeText(lines).then(() => alert("Contact copied to clipboard!"));
+  if (act === "call") window.location.href = `tel:${ten}`;
+  else if (act === "wa") openWhatsApp(c.mobile);
+  else if (act === "sms") window.location.href = `sms:${ten}`;
+  else if (act === "email" && c.email) window.location.href = `mailto:${encodeURIComponent(c.email)}`;
+  else if (act === "vcf") {
+    const vcf = [
+      "BEGIN:VCARD",
+      "VERSION:3.0",
+      `FN:${c.name}`,
+      `ORG:${c.group}`,
+      c.post ? `TITLE:${c.post}` : "",
+      `TEL;TYPE=CELL:+91${ten}`,
+      c.email ? `EMAIL:${c.email}` : "",
+      c.location ? `ADR;TYPE=WORK:;;${c.location};;;;` : "",
+      "END:VCARD"
+    ].filter(Boolean).join("\n");
+    const blob = new Blob([vcf], { type: "text/vcard" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${c.name.replace(/\s+/g, "_")}.vcf`;
+    a.click();
+  } else if (act === "share") {
+    const text = [
+      c.name,
+      c.post ? `Post: ${c.post}` : "",
+      c.location ? `Location: ${c.location}` : "",
+      `Group: ${c.group}`,
+      `Mobile: ${ten}`,
+      c.email ? `Email: ${c.email}` : ""
+    ].filter(Boolean).join("\n");
+    if (navigator.share) {
+      navigator.share({ title: c.name, text }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => alert("Contact copied."));
+    }
+  } else if (act === "delete") {
+    if (!confirm(`Delete ${c.name}?`)) return;
+    state.contacts = state.contacts.filter(x => x.id !== c.id);
+    saveState();
+    closeModal("actionModal");
+    populateGroupDropdown();
+    render();
   }
 }
 
-function deleteContact(id) {
-  if (!confirm("Delete this contact?")) return;
-  state.contacts = state.contacts.filter(x => x.id !== id);
-  saveState();
-  closeModal("actionModal");
-  populateGroupDropdown();
-  render();
-}
-
-/* Excel (.xlsx / .xls / .csv) Import by strict column index */
 function importSheetFile() {
   if (typeof XLSX === "undefined") {
-    alert("Excel library failed to load. Please check your internet connection and reload the page.");
+    alert("Excel library not loaded. Check internet connection and reload.");
     return;
   }
   const file = document.getElementById("sheetFile").files[0];
-  if (!file) { alert("Please choose an .xlsx, .xls, or .csv file first."); return; }
+  if (!file) { alert("Choose an .xlsx, .xls, or .csv file first."); return; }
   const defaultGroup = document.getElementById("sheetDefaultGroup").value;
 
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = e => {
     try {
-      const data = new Uint8Array(e.target.result);
-      const workbook = XLSX.read(data, { type: "array" });
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+      if (!rows.length) { alert("Sheet is empty."); return; }
 
-      if (!rows.length) {
-        alert("The selected sheet is empty.");
-        return;
-      }
-
-      // Auto-skip row 0 if it looks like a header or lacks a valid 10/12-digit Indian number
-      const firstRowCol0 = String(rows[0][0] || "").toLowerCase();
-      const firstRowMobile = normalizeIndianMobile(rows[0][1] || "");
-      const startRow = (firstRowCol0.includes("name") || !firstRowMobile) ? 1 : 0;
+      const firstName = String(rows[0][0] || "").toLowerCase();
+      const firstMob = normalizeIndianMobile(rows[0][1] || "");
+      const startRow = (firstName.includes("name") || !firstMob) ? 1 : 0;
 
       let added = 0, skipped = 0;
       for (let i = startRow; i < rows.length; i++) {
-        const r = rows[i];
-        if (!r || (!r[0] && !r[1])) continue;
-
+        const r = rows[i] || [];
         const name = String(r[0] || "").trim();
         const mobile = normalizeIndianMobile(r[1] || "");
+        if (!name || !mobile) { skipped++; continue; }
 
-        // Only Name and valid 10-digit or 91-prefixed 12-digit Mobile Number are mandatory
-        if (!name || !mobile) {
-          skipped++;
-          continue;
-        }
+        state.contacts.push({
+          id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5),
+          group: defaultGroup,
+          name,
+          mobile,
+          post: String(r[2] || "").trim(),
+          location: String(r[3] || "").trim(),
+          email: String(r[4] || "").trim()
+        });
+        added++;
+      }
 
-        const post = String(r[2]
+      selectedGroup = defaultGroup;
+      saveState();
+      populateGroupDropdown();
+      render();
+      closeModal("sheetModal");
+      alert(`Imported: ${added}\nSkipped: ${skipped}`);
+    } catch (err) {
+      alert("Unable to read sheet file.");
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function downloadSampleXLSX() {
+  if (typeof XLSX === "undefined") {
+    alert("Excel library not loaded.");
+    return;
+  }
+  const ws = XLSX.utils.aoa_to_sheet([
+    ["Name", "Mobile Number", "Post", "Location", "Email ID"],
+    ["Amit Sharma", "9876543210", "B1 AME", "HYD", "amit@fly91.in"],
+    ["Suresh Nair", "919123456789", "Cabin Crew", "GOX", ""]
+  ]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Contacts");
+  XLSX.writeFile(wb, "contacts_template.xlsx");
+}
+
+function exportBackupJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "aviation_directory_backup.json";
+  a.click();
+}
+
+function bindEvents() {
+  document.getElementById("searchInput").addEventListener("input", render);
+  document.getElementById("airlineFilter").addEventListener("change", e => {
+    selectedAirline = e.target.value;
+    selectedGroup = "ALL";
+    saveState();
+    populateGroupDropdown();
+    render();
+  });
+  document.getElementById("groupSelect").addEventListener("change", e => {
+    selectedGroup = e.target.value;
+    saveState();
+    render();
+  });
+
+  document.getElementById("btnOpenAirline").addEventListener("click", () => {
+    document.getElementById("airlineForm").reset();
+    document.getElementById("isAirline").checked = true;
+    openModal("airlineModal");
+  });
+
+  document.getElementById("btnOpenSheet").addEventListener("click", () => {
+    document.getElementById("sheetFile").value = "";
+    populateModalGroupDropdowns();
+    openModal("sheetModal");
+  });
+
+  document.getElementById("btnExportJson").addEventListener("click", exportBackupJSON);
+  document.getElementById("btnImportSheet").addEventListener("click", importSheetFile);
+  document.getElementById("btnSampleXlsx").addEventListener("click", downloadSampleXLSX);
+
+  document.getElementById("btnFabAdd").addEventListener("click", () => {
+    document.getElementById("contactForm").reset();
+    document.getElementById("mobileErr").style.display = "none";
+    populateModalGroupDropdowns();
+    openModal("contactModal");
+  });
+
+  document.getElementById("cMobile").addEventListener("input", e => {
+    const digits = String(e.target.value || "").replace(/\D/g, "").slice(0, 12);
+    e.target.value = digits;
+    const ok = normalizeIndianMobile(digits) !== "";
+    document.getElementById("mobileErr").style.display = (digits.length > 0 && !ok) ? "block" : "none";
+  });
+
+  document.getElementById("contactForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const mobile = normalizeIndianMobile(document.getElementById("cMobile").value);
+    if (!mobile) {
+      document.getElementById("mobileErr").style.display = "block";
+      return;
+    }
+    const group = document.getElementById("cGroup").value;
+    state.contacts.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      group,
+      name: document.getElementById("cName").value.trim(),
+      mobile,
+      post: document.getElementById("cPost").value.trim(),
+      location: document.getElementById("cLocation").value.trim(),
+      email: document.getElementById("cEmail").value.trim()
+    });
+    selectedGroup = group;
+    saveState();
+    closeModal("contactModal");
+    populateGroupDropdown();
+    render();
+  });
+
+  document.getElementById("airlineForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = document.getElementById("aName").value.trim();
+    if (!name) return;
+    const isAirline = document.getElementById("isAirline").checked;
+
+    if (!state.airlines.some(a => a.toLowerCase() === name.toLowerCase())) {
+      state.airlines.push(name);
+    }
+
+    let firstGroup = "ALL";
+    if (isAirline) {
+      AIRLINE_GROUPS.forEach((g, idx) => {
+        const full = `${name} ${g}`;
+        if (idx === 0) firstGroup = full;
+        if (!state.groups.includes(full)) state.groups.push(full);
+      });
+    } else {
+      const full = `${name} others`;
+      firstGroup = full;
+      if (!state.groups.includes(full)) state.groups.push(full);
+    }
+
+    selectedAirline = name;
+    selectedGroup = firstGroup;
+    saveState();
+    populateAirlineDropdown();
+    populateGroupDropdown();
+    render();
+    closeModal("airlineModal");
+  });
+
+  document.getElementById("actionGrid").addEventListener("click", e => {
+    const btn = e.target.closest("[data-act]");
+    if (btn && !btn.disabled) handleActionClick(btn.dataset.act);
+  });
+
+  document.querySelectorAll("[data-close]").forEach(btn => {
+    btn.addEventListener("click", () => closeModal(btn.dataset.close));
+  });
+
+  document.querySelectorAll(".overlay").forEach(overlay => {
+    overlay.addEventListener("click", e => {
+      if (e.target === overlay) closeModal(overlay.id);
+    });
+  });
+}
+
+populateAirlineDropdown();
+populateGroupDropdown();
+bindEvents();
+render();
+</script>
+</body>
+</html>
