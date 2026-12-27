@@ -1,652 +1,673 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Company Contact Directory</title>
-  <style>
-    :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #0f766e;
-      --primary-hover: #0d665f;
-      --danger: #dc2626;
-      --danger-bg: #fee2e2;
-      --call: #0284c7;
-      --wa: #16a34a;
-      --sms: #7c3aed;
-      --mail: #ea580c;
-    }
-    * { box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Airline Contact Directory</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #0d0d0d;
+    --card: #121212;
+    --border: #262626;
+    --text: #f1f1f1;
+    --muted: #8a8a8a;
+    --accent: #00c853;
+    --accent-dim: rgba(0, 200, 83, 0.15);
+    --danger: #ff453a;
+    --blue: #0a84ff;
+    --wa: #25D366;
+  }
 
-    html, body {
-      min-height: 100%;
-      overflow-x: hidden;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-y: contain;
-      touch-action: pan-y;
-    }
-    .topbar {
-      padding-top: calc(0.9rem + env(safe-area-inset-top));
-    }
-    .container {
-      padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
-      overflow: visible;
-    }
-    .panel, .cards, .contact-card {
-      overflow: visible;
-    }
-    .act-btn, .btn, .chip {
-      touch-action: manipulation;
-    }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 90px; }
 
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-    }
-    .topbar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 0.9rem 1.25rem;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .topbar-inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-    .brand {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .container {
-      max-width: 1080px;
-      margin: 1.25rem auto 2.5rem;
-      padding: 0 1rem;
-      display: grid;
-      gap: 1rem;
-    }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.1rem 1.25rem;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    }
-    .panel h2 {
-      margin: 0 0 0.75rem;
-      font-size: 1.02rem;
-      color: var(--text);
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      align-items: center;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 0.6rem;
-    }
-    input, select, button {
-      font: inherit;
-    }
-    input[type="text"],
-    input[type="tel"],
-    input[type="email"],
-    input[type="search"],
-    select {
-      width: 100%;
-      padding: 0.55rem 0.75rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-      background: #fff;
-      color: var(--text);
-      outline: none;
-    }
-    input:focus, select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.35rem;
-      padding: 0.5rem 0.85rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-      background: #fff;
-      color: var(--text);
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      white-space: nowrap;
-    }
-    .btn:hover { background: #f8fafc; }
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-danger {
-      color: var(--danger);
-      border-color: #fca5a5;
-      background: #fff;
-    }
-    .btn-danger:hover { background: var(--danger-bg); }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-      margin-top: 0.75rem;
-    }
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.32rem 0.7rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: var(--text);
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .chip.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-    .chip .count {
-      font-size: 0.75rem;
-      opacity: 0.8;
-    }
-    .chip-del {
-      border: none;
-      background: transparent;
-      color: inherit;
-      cursor: pointer;
-      font-weight: 700;
-      padding: 0 0.15rem;
-      opacity: 0.75;
-    }
-    .chip-del:hover { opacity: 1; }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 0.85rem;
-      margin-top: 0.85rem;
-    }
-    .contact-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.9rem;
-      background: #fff;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-    .contact-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.5rem;
-    }
-    .contact-name {
-      font-weight: 700;
-      font-size: 1rem;
-    }
-    .contact-role {
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .group-badge {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 600;
-      color: var(--primary);
-      background: #ccfbf1;
-      padding: 0.18rem 0.5rem;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .contact-info {
-      font-size: 0.86rem;
-      color: #334155;
-      word-break: break-word;
-    }
-    .actions {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.4rem;
-      margin-top: 0.35rem;
-    }
-    .act-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.4rem 0.35rem;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #fff;
-      text-decoration: none;
-      border: none;
-      cursor: pointer;
-    }
-    .act-btn.disabled {
-      opacity: 0.35;
-      pointer-events: none;
-    }
-    .act-call { background: var(--call); }
-    .act-wa { background: var(--wa); }
-    .act-sms { background: var(--sms); }
-    .act-mail { background: var(--mail); }
-    .card-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 0.4rem;
-      margin-top: 0.2rem;
-      padding-top: 0.45rem;
-      border-top: 1px solid #f1f5f9;
-    }
-    .empty {
-      color: var(--muted);
-      font-size: 0.9rem;
-      padding: 1rem 0;
-      text-align: center;
-    }
-    .muted-note {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 0.4rem;
-    }
-  </style>
+  /* Header & Controls */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .app-title { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.3px; color: var(--text); }
+  .header-btns { display: flex; gap: 6px; }
+  .btn-sm {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; cursor: pointer;
+  }
+  .btn-sm.accent { border-color: var(--accent); color: var(--accent); }
+
+  .search-input, .select-input {
+    width: 100%; background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; font-size: 0.9rem; outline: none;
+  }
+  .search-input:focus, .select-input:focus { border-color: var(--accent); }
+  .filter-row { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+  /* Contact List & Compact 1-2 Line Tiles */
+  .list-container { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .contact-tile {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 3px;
+    transition: background 0.15s;
+  }
+  .contact-tile:active { background: #1c1c1c; }
+  .tile-line1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tile-name { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+  .tile-loc { font-size: 0.76rem; color: var(--accent); white-space: nowrap; }
+  .tile-line2 { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 0.9rem; }
+
+  /* Floating Expandable Button */
+  .fab-wrap { position: fixed; right: 16px; bottom: 18px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .fab {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--accent); color: #000; border: none;
+    font-size: 1.8rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 200, 83, 0.35);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Modals / Sheets */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+    z-index: 40; display: none; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: #0a0a0a; border: 1px solid var(--border);
+    border-bottom: none; border-radius: 16px 16px 0 0;
+    width: 100%; max-width: 500px; padding: 18px 16px 24px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .sheet-title { font-size: 1rem; font-weight: 700; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; }
+
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; background: var(--card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-size: 0.9rem; outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; font-size: 0.86rem; }
+  .checkbox-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .err-msg { color: var(--danger); font-size: 0.78rem; margin-top: 4px; display: none; }
+
+  .btn-primary {
+    width: 100%; background: var(--accent); color: #000;
+    border: none; border-radius: 10px; padding: 12px;
+    font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 6px;
+  }
+
+  /* Action Grid in Contact Detail Sheet */
+  .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .action-btn {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 12px 6px;
+    font-size: 0.78rem; font-weight: 600; text-decoration: none;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  }
+  .action-btn.call { border-color: var(--accent); color: var(--accent); }
+  .action-btn.wa { border-color: var(--wa); color: var(--wa); }
+  .action-btn.sms { border-color: var(--blue); color: var(--blue); }
+  .action-btn.del { border-color: var(--danger); color: var(--danger); }
+
+  .meta-note { font-size: 0.75rem; color: var(--muted); line-height: 1.4; margin-top: 8px; }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">Company Contact Directory</div>
-      <div class="row">
-        <button class="btn" id="export-btn" type="button">Export Backup</button>
-        <label class="btn" style="cursor:pointer;">
-          Import Backup
-          <input type="file" id="import-file" accept=".json" hidden />
-        </label>
-      </div>
+
+<header>
+  <div class="top-row">
+    <div class="app-title">Aviation Directory</div>
+    <div class="header-btns">
+      <button class="btn-sm accent" onclick="openAirlineModal()">+ Airline</button>
+      <button class="btn-sm" onclick="openCsvModal()">Import CSV</button>
     </div>
-  </header>
+  </div>
+  <input type="text" id="searchInput" class="search-input" placeholder="Search name, post, location, group..." oninput="render()">
+  <div class="filter-row">
+    <select id="airlineFilter" class="select-input" onchange="onAirlineChange()"></select>
+    <select id="groupSelect" class="select-input" onchange="onGroupChange()"></select>
+  </div>
+</header>
 
-  <main class="container">
-    <!-- Company / Group Manager -->
-    <section class="panel">
-      <h2>1. Company / Groups (Deleting a group deletes all its saved numbers)</h2>
-      <form id="group-form" class="row">
-        <input type="text" id="new-group-name" placeholder="New company / group name (e.g. Fly91, SpiceJet, Vendors)" style="flex:1;min-width:220px;" required />
-        <button class="btn btn-primary" type="submit">+ Add Group</button>
-      </form>
-      <div id="group-chips" class="chips"></div>
-      <div class="muted-note">Tip: Click a group pill to filter, or click <strong>×</strong> on a group to permanently delete that group and all contacts saved inside it.</div>
-    </section>
+<div id="contactList" class="list-container"></div>
 
-    <!-- Add / Edit Contact -->
-    <section class="panel">
-      <h2 id="contact-form-title">2. Add Contact</h2>
-      <form id="contact-form" class="form-grid">
-        <input type="hidden" id="edit-id" value="" />
-        <input type="text" id="c-name" placeholder="Full Name *" required />
-        <input type="text" id="c-role" placeholder="Role / Department (optional)" />
-        <select id="c-group" required></select>
-        <input type="tel" id="c-phone" placeholder="Mobile Number (e.g. +919876543210)" />
-        <input type="email" id="c-email" placeholder="Email ID (optional)" />
-        <input type="text" id="c-note" placeholder="Short Note (e.g. Shift A, Station)" />
-        <div class="row" style="grid-column: 1 / -1;">
-          <button class="btn btn-primary" type="submit" id="save-contact-btn">Save Contact</button>
-          <button class="btn" type="button" id="cancel-edit-btn" style="display:none;">Cancel Edit</button>
-        </div>
-      </form>
-    </section>
+<!-- Expanding Floating Action Button -->
+<div class="fab-wrap">
+  <button class="fab" title="Add Contact" onclick="openAddContactModal()">+</button>
+</div>
 
-    <!-- Search & Directory -->
-    <section class="panel">
-      <div class="row" style="justify-content:space-between;margin-bottom:0.75rem;">
-        <h2 style="margin:0;">3. Search &amp; Contact List (<span id="contact-count">0</span>)</h2>
-        <button class="btn btn-danger" id="delete-active-group-btn" type="button" style="display:none;">Delete This Group &amp; All Its Numbers</button>
+<!-- Add Contact Modal -->
+<div id="contactModal" class="overlay" onclick="bgClose(event, 'contactModal')">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">Add New Contact</div>
+      <button class="close-btn" onclick="closeModal('contactModal')">&times;</button>
+    </div>
+    <form id="contactForm" onsubmit="saveContact(event)">
+      <div class="field">
+        <label>Group *</label>
+        <select id="cGroup" required onchange="rememberGroupSelection(this.value)"></select>
       </div>
-      <div class="row">
-        <input type="search" id="search-input" placeholder="Search by name, phone, role, email, note, or company..." style="flex:1;min-width:240px;" />
+      <div class="field">
+        <label>Name *</label>
+        <input type="text" id="cName" required placeholder="e.g. Rajesh Kumar">
       </div>
-      <div id="contacts-grid" class="cards"></div>
-    </section>
-  </main>
+      <div class="field">
+        <label>Mobile Number (Exact 10 Digits) *</label>
+        <input type="tel" id="cMobile" maxlength="10" inputmode="numeric" required placeholder="9876543210" oninput="validateMobileLive()">
+        <div id="mobileErr" class="err-msg">Mobile number must be exactly 10 digits.</div>
+      </div>
+      <div class="field">
+        <label>Post / Designation *</label>
+        <input type="text" id="cPost" required placeholder="e.g. B1 AME / Senior Tech">
+      </div>
+      <div class="field">
+        <label>Location / Station *</label>
+        <input type="text" id="cLocation" required placeholder="e.g. HYD / NMI / GOX">
+      </div>
+      <div class="field">
+        <label>Email ID (Optional)</label>
+        <input type="email" id="cEmail" placeholder="name@fly91.in">
+      </div>
+      <button type="submit" class="btn-primary">Save Contact</button>
+    </form>
+  </div>
+</div>
 
-  <script>
-    const STORAGE_KEY = "company_contact_directory_v1";
+<!-- Add Airline / Company Modal -->
+<div id="airlineModal" class="overlay" onclick="bgClose(event, 'airlineModal')">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">Add Airline / Company</div>
+      <button class="close-btn" onclick="closeModal('airlineModal')">&times;</button>
+    </div>
+    <form onsubmit="addAirline(event)">
+      <div class="field">
+        <label>Airline / Company Name *</label>
+        <input type="text" id="aName" required placeholder="e.g. IndiGo, Air India, Akasa">
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="isAirline" checked>
+        <span>It is an Airline (auto-create all 14 aviation groups)</span>
+      </label>
+      <p class="meta-note">
+        Auto-creates: B1 AME line maintenance, B2 AME line maintenance, B1 Tech force, B2 tech force, commercial, security, quality, camo, head office, HR team, medical team, helper and loader, driver, others.
+      </p>
+      <button type="submit" class="btn-primary" style="margin-top:14px;">Create Groups</button>
+    </form>
+  </div>
+</div>
 
-    function loadData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { groups: [], contacts: [] };
-        const parsed = JSON.parse(raw);
-        return {
-          groups: Array.isArray(parsed.groups) ? parsed.groups : [],
-          contacts: Array.isArray(parsed.contacts) ? parsed.contacts : []
-        };
-      } catch {
-        return { groups: [], contacts: [] };
-      }
-    }
+<!-- CSV Import Modal -->
+<div id="csvModal" class="overlay" onclick="bgClose(event, 'csvModal')">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">Import Contacts via CSV</div>
+      <button class="close-btn" onclick="closeModal('csvModal')">&times;</button>
+    </div>
+    <div class="field">
+      <label>Default Group (used if CSV has no "group" column)</label>
+      <select id="csvDefaultGroup" onchange="rememberGroupSelection(this.value)"></select>
+    </div>
+    <div class="field">
+      <label>Choose CSV File</label>
+      <input type="file" id="csvFile" accept=".csv,text/csv">
+    </div>
+    <p class="meta-note">
+      Expected columns:<br>
+      <strong>name, mobile number, post, location, email id</strong><br>
+      (Numbers exceeding or below 10 digits are automatically skipped.)
+    </p>
+    <button class="btn-primary" style="margin-top:12px;" onclick="importCSV()">Import CSV Now</button>
+    <button class="btn-sm" style="width:100%; margin-top:8px; padding:10px;" onclick="downloadSampleCSV()">Download Sample CSV Template</button>
+  </div>
+</div>
 
-    function saveData(data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    }
+<!-- Contact Action Sheet -->
+<div id="actionModal" class="overlay" onclick="bgClose(event, 'actionModal')">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div>
+        <div id="actName" class="sheet-title">Name</div>
+        <div id="actSub" class="meta-note" style="margin-top:2px;">Post • Location • Group</div>
+      </div>
+      <button class="close-btn" onclick="closeModal('actionModal')">&times;</button>
+    </div>
+    <div class="action-grid" id="actionGrid"></div>
+  </div>
+</div>
 
-    function uid(prefix) {
-      return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
-    }
+<script>
+const AIRLINE_GROUPS = [
+  "B1 AME line maintenance",
+  "B2 AME line maintenance",
+  "B1 Tech force",
+  "B2 tech force",
+  "commercial",
+  "security",
+  "quality",
+  "camo",
+  "head office",
+  "HR team",
+  "medical team",
+  "helper and loader",
+  "driver",
+  "others"
+];
 
-    function cleanTel(num) {
-      return String(num || "").replace(/[^\d+]/g, "");
-    }
+const STORAGE_KEY = "aviation_dir_v1";
 
-    function cleanWa(num) {
-      let digits = String(num || "").replace(/\D/g, "");
-      if (digits.length === 10) digits = "91" + digits;
-      return digits;
-    }
+let state = loadState();
+let selectedAirline = state.lastAirline || "ALL";
+let selectedGroup = state.lastGroup || "ALL";
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    let state = loadData();
-    let activeGroupId = "ALL";
-
-    const groupForm = document.getElementById("group-form");
-    const newGroupInput = document.getElementById("new-group-name");
-    const groupChips = document.getElementById("group-chips");
-    const groupSelect = document.getElementById("c-group");
-    const contactForm = document.getElementById("contact-form");
-    const contactFormTitle = document.getElementById("contact-form-title");
-    const editIdInput = document.getElementById("edit-id");
-    const cancelEditBtn = document.getElementById("cancel-edit-btn");
-    const saveContactBtn = document.getElementById("save-contact-btn");
-    const searchInput = document.getElementById("search-input");
-    const contactsGrid = document.getElementById("contacts-grid");
-    const contactCount = document.getElementById("contact-count");
-    const deleteActiveGroupBtn = document.getElementById("delete-active-group-btn");
-
-    function deleteGroup(groupId) {
-      const grp = state.groups.find(g => g.id === groupId);
-      if (!grp) return;
-      const count = state.contacts.filter(c => c.groupId === groupId).length;
-      const ok = confirm(
-        `Delete company/group "${grp.name}" and ALL ${count} contact(s) saved inside it?\n\nThis cannot be undone.`
-      );
-      if (!ok) return;
-      state.groups = state.groups.filter(g => g.id !== groupId);
-      state.contacts = state.contacts.filter(c => c.groupId !== groupId);
-      if (activeGroupId === groupId) activeGroupId = "ALL";
-      saveData(state);
-      render();
-    }
-
-    function renderGroups() {
-      const allCount = state.contacts.length;
-      let chipsHtml = `<button class="chip ${activeGroupId === "ALL" ? "active" : ""}" data-gid="ALL" type="button">All <span class="count">(${allCount})</span></button>`;
-      for (const g of state.groups) {
-        const cnt = state.contacts.filter(c => c.groupId === g.id).length;
-        chipsHtml += `
-          <span class="chip ${activeGroupId === g.id ? "active" : ""}" data-gid="${escapeHtml(g.id)}">
-            <span>${escapeHtml(g.name)}</span>
-            <span class="count">(${cnt})</span>
-            <button class="chip-del" data-del-gid="${escapeHtml(g.id)}" title="Delete group &amp; its contacts" type="button">×</button>
-          </span>
-        `;
-      }
-      groupChips.innerHTML = chipsHtml;
-
-      groupChips.querySelectorAll("[data-gid]").forEach(el => {
-        el.addEventListener("click", (e) => {
-          if (e.target.closest("[data-del-gid]")) return;
-          activeGroupId = el.getAttribute("data-gid");
-          render();
-        });
-      });
-
-      groupChips.querySelectorAll("[data-del-gid]").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          deleteGroup(btn.getAttribute("data-del-gid"));
-        });
-      });
-
-      const currentSelected = groupSelect.value;
-      if (!state.groups.length) {
-        groupSelect.innerHTML = `<option value="">— Add a company/group first —</option>`;
-      } else {
-        groupSelect.innerHTML = state.groups
-          .map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}</option>`)
-          .join("");
-        if (state.groups.some(g => g.id === currentSelected)) {
-          groupSelect.value = currentSelected;
-        } else if (activeGroupId !== "ALL" && state.groups.some(g => g.id === activeGroupId)) {
-          groupSelect.value = activeGroupId;
-        }
-      }
-
-      if (activeGroupId !== "ALL" && state.groups.some(g => g.id === activeGroupId)) {
-        deleteActiveGroupBtn.style.display = "inline-flex";
-      } else {
-        deleteActiveGroupBtn.style.display = "none";
-      }
-    }
-
-    function renderContacts() {
-      const q = searchInput.value.trim().toLowerCase();
-      const groupMap = Object.fromEntries(state.groups.map(g => [g.id, g.name]));
-
-      const filtered = state.contacts.filter(c => {
-        if (activeGroupId !== "ALL" && c.groupId !== activeGroupId) return false;
-        if (!q) return true;
-        const gName = groupMap[c.groupId] || "";
-        const hay = [c.name, c.role, c.phone, c.email, c.note, gName].join(" ").toLowerCase();
-        return hay.includes(q);
-      });
-
-      contactCount.textContent = filtered.length;
-
-      if (!filtered.length) {
-        contactsGrid.innerHTML = `<div class="empty" style="grid-column:1/-1;">${
-          state.groups.length ? "No contacts found." : "Add a company/group above to start saving contacts."
-        }</div>`;
-        return;
-      }
-
-      contactsGrid.innerHTML = filtered.map(c => {
-        const gName = groupMap[c.groupId] || "Unassigned";
-        const tel = cleanTel(c.phone);
-        const wa = cleanWa(c.phone);
-        const mail = (c.email || "").trim();
-        return `
-          <article class="contact-card">
-            <div class="contact-head">
-              <div>
-                <div class="contact-name">${escapeHtml(c.name)}</div>
-                ${c.role ? `<div class="contact-role">${escapeHtml(c.role)}</div>` : ""}
-              </div>
-              <span class="group-badge">${escapeHtml(gName)}</span>
-            </div>
-            ${c.phone ? `<div class="contact-info"><strong>Mobile:</strong> ${escapeHtml(c.phone)}</div>` : ""}
-            ${mail ? `<div class="contact-info"><strong>Email:</strong> ${escapeHtml(mail)}</div>` : ""}
-            ${c.note ? `<div class="contact-info" style="color:#64748b;">${escapeHtml(c.note)}</div>` : ""}
-            <div class="actions">
-              <a class="act-btn act-call ${tel ? "" : "disabled"}" href="${tel ? "tel:" + tel : "#"}">Call</a>
-              <a class="act-btn act-wa ${wa ? "" : "disabled"}" href="${wa ? "https://api.whatsapp.com/send?phone=" + wa : "#"}" rel="noopener noreferrer">WhatsApp</a>
-              <a class="act-btn act-sms ${tel ? "" : "disabled"}" href="${tel ? "sms:" + tel : "#"}">SMS</a>
-              <a class="act-btn act-mail ${mail ? "" : "disabled"}" href="${mail ? "mailto:" + encodeURIComponent(mail) : "#"}">Email</a>
-            </div>
-            <div class="card-footer">
-              <button class="btn" style="padding:0.25rem 0.6rem;font-size:0.78rem;" data-edit-id="${escapeHtml(c.id)}" type="button">Edit</button>
-              <button class="btn btn-danger" style="padding:0.25rem 0.6rem;font-size:0.78rem;" data-del-id="${escapeHtml(c.id)}" type="button">Delete</button>
-            </div>
-          </article>
-        `;
-      }).join("");
-
-      contactsGrid.querySelectorAll("[data-edit-id]").forEach(btn => {
-        btn.addEventListener("click", () => startEdit(btn.getAttribute("data-edit-id")));
-      });
-
-      contactsGrid.querySelectorAll("[data-del-id]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const id = btn.getAttribute("data-del-id");
-          const c = state.contacts.find(x => x.id === id);
-          if (!c || !confirm(`Delete contact "${c.name}"?`)) return;
-          state.contacts = state.contacts.filter(x => x.id !== id);
-          saveData(state);
-          render();
-        });
-      });
-    }
-
-    function startEdit(id) {
-      const c = state.contacts.find(x => x.id === id);
-      if (!c) return;
-      editIdInput.value = c.id;
-      document.getElementById("c-name").value = c.name || "";
-      document.getElementById("c-role").value = c.role || "";
-      groupSelect.value = c.groupId || "";
-      document.getElementById("c-phone").value = c.phone || "";
-      document.getElementById("c-email").value = c.email || "";
-      document.getElementById("c-note").value = c.note || "";
-      contactFormTitle.textContent = "2. Edit Contact";
-      saveContactBtn.textContent = "Update Contact";
-      cancelEditBtn.style.display = "inline-flex";
-      document.getElementById("c-name").focus();
-    }
-
-    function resetContactForm() {
-      editIdInput.value = "";
-      contactForm.reset();
-      contactFormTitle.textContent = "2. Add Contact";
-      saveContactBtn.textContent = "Save Contact";
-      cancelEditBtn.style.display = "none";
-      if (activeGroupId !== "ALL") groupSelect.value = activeGroupId;
-    }
-
-    function render() {
-      renderGroups();
-      renderContacts();
-    }
-
-    groupForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const name = newGroupInput.value.trim();
-      if (!name) return;
-      if (state.groups.some(g => g.name.toLowerCase() === name.toLowerCase())) {
-        return alert("A group with this name already exists.");
-      }
-      const g = { id: uid("grp"), name };
-      state.groups.push(g);
-      activeGroupId = g.id;
-      saveData(state);
-      newGroupInput.value = "";
-      render();
-    });
-
-    contactForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const groupId = groupSelect.value;
-      if (!groupId) return alert("Please add/select a company or group first.");
-      const payload = {
-        name: document.getElementById("c-name").value.trim(),
-        role: document.getElementById("c-role").value.trim(),
-        groupId,
-        phone: document.getElementById("c-phone").value.trim(),
-        email: document.getElementById("c-email").value.trim(),
-        note: document.getElementById("c-note").value.trim()
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      return {
+        airlines: Array.isArray(parsed.airlines) && parsed.airlines.length ? parsed.airlines : ["Fly91"],
+        groups: Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : AIRLINE_GROUPS.map(g => `Fly91 ${g}`),
+        contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+        lastAirline: parsed.lastAirline || "ALL",
+        lastGroup: parsed.lastGroup || "ALL"
       };
-      if (!payload.name) return alert("Please enter a contact name.");
+    } catch(e) {}
+  }
+  return {
+    airlines: ["Fly91"],
+    groups: AIRLINE_GROUPS.map(g => `Fly91 ${g}`),
+    contacts: [],
+    lastAirline: "ALL",
+    lastGroup: "ALL"
+  };
+}
 
-      const existingId = editIdInput.value;
-      if (existingId) {
-        const idx = state.contacts.findIndex(c => c.id === existingId);
-        if (idx !== -1) state.contacts[idx] = { ...state.contacts[idx], ...payload };
-      } else {
-        state.contacts.push({ id: uid("con"), ...payload });
-      }
-      saveData(state);
-      resetContactForm();
-      render();
+function saveState() {
+  state.lastAirline = selectedAirline;
+  state.lastGroup = selectedGroup;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function init() {
+  populateAirlineDropdown();
+  populateGroupDropdown();
+  render();
+}
+
+function populateAirlineDropdown() {
+  const sel = document.getElementById("airlineFilter");
+  sel.innerHTML = `<option value="ALL">All Airlines / Companies</option>` +
+    state.airlines.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+  if (selectedAirline !== "ALL" && !state.airlines.includes(selectedAirline)) {
+    selectedAirline = "ALL";
+  }
+  sel.value = selectedAirline;
+}
+
+function getVisibleGroups() {
+  return selectedAirline === "ALL"
+    ? state.groups
+    : state.groups.filter(g => g.toLowerCase().startsWith(selectedAirline.toLowerCase() + " "));
+}
+
+function populateGroupDropdown() {
+  const sel = document.getElementById("groupSelect");
+  const visibleGroups = getVisibleGroups();
+
+  if (selectedGroup !== "ALL" && !visibleGroups.includes(selectedGroup)) {
+    selectedGroup = "ALL";
+  }
+
+  let html = `<option value="ALL">All Groups (${countInGroup("ALL")})</option>`;
+  visibleGroups.forEach(g => {
+    const label = selectedAirline === "ALL" ? g : g.slice(selectedAirline.length + 1);
+    html += `<option value="${esc(g)}">${esc(label)} (${countInGroup(g)})</option>`;
+  });
+  sel.innerHTML = html;
+  sel.value = selectedGroup;
+}
+
+function populateModalGroupDropdowns() {
+  const options = state.groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+  const cGroup = document.getElementById("cGroup");
+  const csvGroup = document.getElementById("csvDefaultGroup");
+  cGroup.innerHTML = options;
+  csvGroup.innerHTML = options;
+
+  const preferred = (selectedGroup !== "ALL" && state.groups.includes(selectedGroup))
+    ? selectedGroup
+    : (state.lastGroup && state.groups.includes(state.lastGroup) ? state.lastGroup : state.groups[0]);
+
+  if (preferred) {
+    cGroup.value = preferred;
+    csvGroup.value = preferred;
+  }
+}
+
+function onAirlineChange() {
+  selectedAirline = document.getElementById("airlineFilter").value;
+  selectedGroup = "ALL";
+  saveState();
+  populateGroupDropdown();
+  render();
+}
+
+function onGroupChange() {
+  selectedGroup = document.getElementById("groupSelect").value;
+  saveState();
+  render();
+}
+
+function rememberGroupSelection(groupValue) {
+  if (!groupValue || !state.groups.includes(groupValue)) return;
+  selectedGroup = groupValue;
+  const matchedAirline = state.airlines.find(a => groupValue.toLowerCase().startsWith(a.toLowerCase() + " "));
+  if (matchedAirline && selectedAirline !== "ALL") {
+    selectedAirline = matchedAirline;
+    populateAirlineDropdown();
+  }
+  saveState();
+  populateGroupDropdown();
+  render();
+}
+
+function countInGroup(grp) {
+  return state.contacts.filter(c => {
+    const matchAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(selectedAirline.toLowerCase() + " ");
+    const matchGroup = grp === "ALL" || c.group === grp;
+    return matchAirline && matchGroup;
+  }).length;
+}
+
+function render() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const list = document.getElementById("contactList");
+
+  const filtered = state.contacts.filter(c => {
+    const matchAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(selectedAirline.toLowerCase() + " ");
+    const matchGroup = selectedGroup === "ALL" || c.group === selectedGroup;
+    const matchQ = !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.post.toLowerCase().includes(q) ||
+      c.location.toLowerCase().includes(q) ||
+      c.group.toLowerCase().includes(q);
+    return matchAirline && matchGroup && matchQ;
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state">No contacts found. Tap <strong>+</strong> to add a contact or use <strong>Import CSV</strong>.</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(c => `
+    <div class="contact-tile" onclick="openActionSheet('${c.id}')">
+      <div class="tile-line1">
+        <span class="tile-name">${esc(c.name)}</span>
+        <span class="tile-loc">${esc(c.location)}</span>
+      </div>
+      <div class="tile-line2">${esc(c.post)} • ${esc(c.group)}</div>
+    </div>
+  `).join("");
+}
+
+/* Modals */
+function openAddContactModal() {
+  document.getElementById("contactForm").reset();
+  document.getElementById("mobileErr").style.display = "none";
+  populateModalGroupDropdowns();
+  document.getElementById("contactModal").classList.add("open");
+}
+
+function openAirlineModal() {
+  document.getElementById("aName").value = "";
+  document.getElementById("isAirline").checked = true;
+  document.getElementById("airlineModal").classList.add("open");
+}
+
+function openCsvModal() {
+  document.getElementById("csvFile").value = "";
+  populateModalGroupDropdowns();
+  document.getElementById("csvModal").classList.add("open");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function bgClose(e, id) {
+  if (e.target.id === id) closeModal(id);
+}
+
+/* Mobile 10-Digit Validation */
+function clean10Digits(val) {
+  return String(val || "").replace(/\D/g, "");
+}
+
+function validateMobileLive() {
+  const input = document.getElementById("cMobile");
+  const digits = clean10Digits(input.value).slice(0, 10);
+  input.value = digits;
+  const err = document.getElementById("mobileErr");
+  err.style.display = (digits.length > 0 && digits.length !== 10) ? "block" : "none";
+}
+
+function saveContact(e) {
+  e.preventDefault();
+  const mobile = clean10Digits(document.getElementById("cMobile").value);
+  if (mobile.length !== 10) {
+    document.getElementById("mobileErr").style.display = "block";
+    return;
+  }
+  const chosenGroup = document.getElementById("cGroup").value;
+  const contact = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    group: chosenGroup,
+    name: document.getElementById("cName").value.trim(),
+    mobile: mobile,
+    post: document.getElementById("cPost").value.trim(),
+    location: document.getElementById("cLocation").value.trim(),
+    email: document.getElementById("cEmail").value.trim()
+  };
+  state.contacts.unshift(contact);
+  selectedGroup = chosenGroup;
+  saveState();
+  closeModal("contactModal");
+  populateGroupDropdown();
+  render();
+}
+
+/* Add Airline / Company */
+function addAirline(e) {
+  e.preventDefault();
+  const name = document.getElementById("aName").value.trim();
+  if (!name) return;
+  const isAirline = document.getElementById("isAirline").checked;
+
+  if (!state.airlines.some(a => a.toLowerCase() === name.toLowerCase())) {
+    state.airlines.push(name);
+  }
+  let firstCreatedGroup = "ALL";
+  if (isAirline) {
+    AIRLINE_GROUPS.forEach((g, idx) => {
+      const full = `${name} ${g}`;
+      if (idx === 0) firstCreatedGroup = full;
+      if (!state.groups.includes(full)) state.groups.push(full);
     });
+  } else {
+    const full = `${name} others`;
+    firstCreatedGroup = full;
+    if (!state.groups.includes(full)) state.groups.push(full);
+  }
 
-    cancelEditBtn.addEventListener("click", resetContactForm);
-    searchInput.addEventListener("input", renderContacts);
-    deleteActiveGroupBtn.addEventListener("click", () => {
-      if (activeGroupId !== "ALL") deleteGroup(activeGroupId);
-    });
+  selectedAirline = name;
+  selectedGroup = firstCreatedGroup;
+  saveState();
+  populateAirlineDropdown();
+  populateGroupDropdown();
+  render();
+  closeModal("airlineModal");
+}
 
-    document.getElementById("export-btn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "company-directory-backup.json";
-      a.click();
-      URL.revokeObjectURL(a.href);
-    });
+/* Contact Action Sheet (Call, WhatsApp, SMS, Email, Save vCard, Share, Delete) */
+function openActionSheet(id) {
+  const c = state.contacts.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById("actName").textContent = c.name;
+  document.getElementById("actSub").textContent = `${c.post} • ${c.location} • ${c.group}`;
 
-    document.getElementById("import-file").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.groups) || !Array.isArray(parsed.contacts)) {
-            throw new Error("Invalid backup format");
-          }
-          state = parsed;
-          activeGroupId = "ALL";
-          saveData(state);
-          render();
-          alert("Backup imported successfully.");
-        } catch (err) {
-          alert("Could not import file: " + err.message);
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = "";
-    });
+  const grid = document.getElementById("actionGrid");
+  const emailBtn = c.email
+    ? `<a class="action-btn" href="mailto:${encodeURIComponent(c.email)}"><span>✉️</span>Email</a>`
+    : `<div class="action-btn" style="opacity:0.35;pointer-events:none;"><span>✉️</span>No Email</div>`;
 
+  grid.innerHTML = `
+    <a class="action-btn call" href="tel:${c.mobile}"><span>📞</span>Call</a>
+    <a class="action-btn wa" href="https://wa.me/91${c.mobile}" target="_blank"><span>💬</span>WhatsApp</a>
+    <a class="action-btn sms" href="sms:${c.mobile}"><span>✉️</span>SMS</a>
+    ${emailBtn}
+    <button class="action-btn" onclick="downloadVCard('${c.id}')"><span>💾</span>Save Phone</button>
+    <button class="action-btn" onclick="shareContact('${c.id}')"><span>🔗</span>Share</button>
+    <button class="action-btn del" style="grid-column: span 3;" onclick="deleteContact('${c.id}')">Delete Contact</button>
+  `;
+  document.getElementById("actionModal").classList.add("open");
+}
+
+function downloadVCard(id) {
+  const c = state.contacts.find(x => x.id === id);
+  if (!c) return;
+  const vcf = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    `FN:${c.name}`,
+    `ORG:${c.group}`,
+    `TITLE:${c.post}`,
+    `TEL;TYPE=CELL:+91${c.mobile}`,
+    c.email ? `EMAIL:${c.email}` : "",
+    `ADR;TYPE=WORK:;;${c.location};;;;`,
+    "END:VCARD"
+  ].filter(Boolean).join("\n");
+
+  const blob = new Blob([vcf], { type: "text/vcard" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${c.name.replace(/\s+/g, "_")}.vcf`;
+  a.click();
+}
+
+function shareContact(id) {
+  const c = state.contacts.find(x => x.id === id);
+  if (!c) return;
+  const text = `${c.name}\nPost: ${c.post}\nLocation: ${c.location}\nGroup: ${c.group}\nMobile: ${c.mobile}` + (c.email ? `\nEmail: ${c.email}` : "");
+  if (navigator.share) {
+    navigator.share({ title: c.name, text }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(text).then(() => alert("Contact copied to clipboard!"));
+  }
+}
+
+function deleteContact(id) {
+  if (!confirm("Delete this contact?")) return;
+  state.contacts = state.contacts.filter(x => x.id !== id);
+  saveState();
+  closeModal("actionModal");
+  populateGroupDropdown();
+  render();
+}
+
+/* CSV Import & Template */
+function importCSV() {
+  const file = document.getElementById("csvFile").files[0];
+  if (!file) { alert("Please choose a CSV file first."); return; }
+  const defaultGroup = document.getElementById("csvDefaultGroup").value;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { alert("CSV has no data rows."); return; }
+
+    const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase().trim());
+    const idxName = headers.findIndex(h => h.includes("name"));
+    const idxMob = headers.findIndex(h => h.includes("mobile") || h.includes("phone") || h.includes("number"));
+    const idxPost = headers.findIndex(h => h.includes("post") || h.includes("designation") || h.includes("role"));
+    const idxLoc = headers.findIndex(h => h.includes("location") || h.includes("station"));
+    const idxEmail = headers.findIndex(h => h.includes("email"));
+    const idxGroup = headers.findIndex(h => h.includes("group"));
+
+    if (idxName === -1 || idxMob === -1) {
+      alert("CSV must contain 'name' and 'mobile number' columns.");
+      return;
+    }
+
+    let added = 0, skipped = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i]);
+      const name = (cols[idxName] || "").trim();
+      const mobile = clean10Digits(cols[idxMob] || "");
+      if (!name || mobile.length !== 10) { skipped++; continue; }
+
+      const grp = (idxGroup !== -1 && cols[idxGroup] && cols[idxGroup].trim()) ? cols[idxGroup].trim() : defaultGroup;
+      if (!state.groups.includes(grp)) state.groups.push(grp);
+
+      state.contacts.push({
+        id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5),
+        group: grp,
+        name,
+        mobile,
+        post: idxPost !== -1 ? (cols[idxPost] || "").trim() : "",
+        location: idxLoc !== -1 ? (cols[idxLoc] || "").trim() : "",
+        email: idxEmail !== -1 ? (cols[idxEmail] || "").trim() : ""
+      });
+      added++;
+    }
+
+    selectedGroup = defaultGroup;
+    saveState();
+    populateGroupDropdown();
     render();
-  </script>
+    closeModal("csvModal");
+    alert(`Import complete!\nAdded: ${added}\nSkipped (invalid 10-digit number/empty): ${skipped}`);
+  };
+  reader.readAsText(file);
+}
+
+function parseCSVLine(text) {
+  const result = [];
+  let cur = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') { inQuotes = !inQuotes; }
+    else if (ch === ',' && !inQuotes) { result.push(cur); cur = ""; }
+    else { cur += ch; }
+  }
+  result.push(cur);
+  return result;
+}
+
+function downloadSampleCSV() {
+  const csv = "name,mobile number,post,location,email id\nAmit Sharma,9876543210,B1 AME,HYD,amit@fly91.in\nSuresh Nair,9123456789,B2 Tech Force,GOX,suresh@fly91.in";
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "contacts_template.csv";
+  a.click();
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+init();
+</script>
 </body>
 </html>
