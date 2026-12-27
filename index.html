@@ -19,7 +19,7 @@
     --wa: #25D366;
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 90px; }
 
   /* Header & Controls */
@@ -45,14 +45,37 @@
   .search-input:focus, .select-input:focus { border-color: var(--accent); }
   .filter-row { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
-  /* Contact List & Compact 1-2 Line Tiles */
-  .list-container { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  /* Gesture hint bar */
+  .hint-bar {
+    font-size: 0.7rem; color: var(--muted); text-align: center;
+    padding: 6px 14px 2px;
+  }
+
+  /* Swipe Wrapper & Compact 1-2 Line Tiles */
+  .list-container { padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .swipe-wrap {
+    position: relative; border-radius: 10px; overflow: hidden;
+    background: var(--card);
+    touch-action: pan-y;
+    user-select: none; -webkit-user-select: none;
+  }
+  .swipe-bg {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 18px;
+    font-size: 0.8rem; font-weight: 700; pointer-events: none;
+  }
+  .bg-wa { color: #000; opacity: 0; transition: opacity 0.15s; }
+  .bg-sms { color: #fff; opacity: 0; transition: opacity 0.15s; }
+
   .contact-tile {
+    position: relative; z-index: 2;
     background: var(--card); border: 1px solid var(--border);
     border-radius: 10px; padding: 10px 12px; cursor: pointer;
     display: flex; flex-direction: column; gap: 3px;
-    transition: background 0.15s;
+    transition: transform 0.2s ease, background 0.15s;
+    will-change: transform;
   }
+  .contact-tile.swiping { transition: none; }
   .contact-tile:active { background: #1c1c1c; }
   .tile-line1 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .tile-name { font-size: 0.95rem; font-weight: 600; color: var(--text); }
@@ -137,6 +160,8 @@
     <select id="groupSelect" class="select-input" onchange="onGroupChange()"></select>
   </div>
 </header>
+
+<div class="hint-bar">Tap: Call • Swipe Right: WhatsApp • Swipe Left: SMS • Hold: Options</div>
 
 <div id="contactList" class="list-container"></div>
 
@@ -232,7 +257,7 @@
   </div>
 </div>
 
-<!-- Contact Action Sheet -->
+<!-- Contact Action Sheet (Long Press) -->
 <div id="actionModal" class="overlay" onclick="bgClose(event, 'actionModal')">
   <div class="sheet">
     <div class="sheet-header">
@@ -265,6 +290,8 @@ const AIRLINE_GROUPS = [
 ];
 
 const STORAGE_KEY = "aviation_dir_v1";
+const SWIPE_THRESHOLD = 70;   // px to trigger WhatsApp / SMS
+const LONG_PRESS_MS = 500;    // ms hold to open options
 
 let state = loadState();
 let selectedAirline = state.lastAirline || "ALL";
@@ -411,14 +438,160 @@ function render() {
   }
 
   list.innerHTML = filtered.map(c => `
-    <div class="contact-tile" onclick="openActionSheet('${c.id}')">
-      <div class="tile-line1">
-        <span class="tile-name">${esc(c.name)}</span>
-        <span class="tile-loc">${esc(c.location)}</span>
+    <div class="swipe-wrap" data-id="${c.id}">
+      <div class="swipe-bg">
+        <span class="bg-wa">WhatsApp</span>
+        <span class="bg-sms">SMS</span>
       </div>
-      <div class="tile-line2">${esc(c.post)} • ${esc(c.group)}</div>
+      <div class="contact-tile">
+        <div class="tile-line1">
+          <span class="tile-name">${esc(c.name)}</span>
+          <span class="tile-loc">${esc(c.location)}</span>
+        </div>
+        <div class="tile-line2">${esc(c.post)} • ${esc(c.group)}</div>
+      </div>
     </div>
   `).join("");
+
+  attachTileGestures();
+}
+
+/* Touch & Mouse Gesture Handler */
+function attachTileGestures() {
+  document.querySelectorAll(".swipe-wrap").forEach(wrap => {
+    const id = wrap.getAttribute("data-id");
+    const contact = state.contacts.find(x => x.id === id);
+    if (!contact) return;
+
+    const tile = wrap.querySelector(".contact-tile");
+    const bgWa = wrap.querySelector(".bg-wa");
+    const bgSms = wrap.querySelector(".bg-sms");
+
+    let startX = 0, startY = 0, deltaX = 0;
+    let isScrolling = false, isLongPress = false, longPressTimer = null;
+    let active = false;
+
+    const resetVisual = () => {
+      tile.classList.remove("swiping");
+      tile.style.transform = "translateX(0)";
+      wrap.style.background = "var(--card)";
+      bgWa.style.opacity = "0";
+      bgSms.style.opacity = "0";
+    };
+
+    const startGesture = (x, y) => {
+      startX = x;
+      startY = y;
+      deltaX = 0;
+      isScrolling = false;
+      isLongPress = false;
+      active = true;
+      longPressTimer = setTimeout(() => {
+        if (!active || Math.abs(deltaX) > 10 || isScrolling) return;
+        isLongPress = true;
+        if (navigator.vibrate) navigator.vibrate(25);
+        resetVisual();
+        openActionSheet(id);
+      }, LONG_PRESS_MS);
+    };
+
+    const moveGesture = (x, y, e) => {
+      if (!active || isLongPress) return;
+      deltaX = x - startX;
+      const deltaY = y - startY;
+
+      if (Math.abs(deltaY) > 10 && Math.abs(deltaY) > Math.abs(deltaX)) {
+        isScrolling = true;
+        clearTimeout(longPressTimer);
+        resetVisual();
+        return;
+      }
+
+      if (Math.abs(deltaX) > 10) {
+        clearTimeout(longPressTimer);
+        if (e && e.cancelable) e.preventDefault();
+        tile.classList.add("swiping");
+        const clamped = Math.max(-110, Math.min(110, deltaX));
+        tile.style.transform = `translateX(${clamped}px)`;
+
+        if (deltaX > 0) {
+          wrap.style.background = "var(--wa)";
+          bgWa.style.opacity = Math.min(1, deltaX / SWIPE_THRESHOLD);
+          bgSms.style.opacity = "0";
+        } else {
+          wrap.style.background = "var(--blue)";
+          bgSms.style.opacity = Math.min(1, Math.abs(deltaX) / SWIPE_THRESHOLD);
+          bgWa.style.opacity = "0";
+        }
+      }
+    };
+
+    const endGesture = () => {
+      if (!active) return;
+      active = false;
+      clearTimeout(longPressTimer);
+
+      if (isLongPress || isScrolling) {
+        resetVisual();
+        return;
+      }
+
+      if (deltaX >= SWIPE_THRESHOLD) {
+        resetVisual();
+        window.open(`https://wa.me/91${contact.mobile}`, "_blank");
+      } else if (deltaX <= -SWIPE_THRESHOLD) {
+        resetVisual();
+        window.location.href = `sms:${contact.mobile}`;
+      } else if (Math.abs(deltaX) < 10) {
+        resetVisual();
+        window.location.href = `tel:${contact.mobile}`;
+      } else {
+        resetVisual();
+      }
+    };
+
+    // Touch events (Mobile)
+    tile.addEventListener("touchstart", e => {
+      const t = e.touches[0];
+      startGesture(t.clientX, t.clientY);
+    }, { passive: true });
+
+    tile.addEventListener("touchmove", e => {
+      const t = e.touches[0];
+      moveGesture(t.clientX, t.clientY, e);
+    }, { passive: false });
+
+    tile.addEventListener("touchend", endGesture);
+    tile.addEventListener("touchcancel", () => {
+      active = false;
+      clearTimeout(longPressTimer);
+      resetVisual();
+    });
+
+    // Prevent browser context menu on mobile long-press
+    tile.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      clearTimeout(longPressTimer);
+      openActionSheet(id);
+    });
+
+    // Mouse fallback (Desktop testing)
+    tile.addEventListener("mousedown", e => {
+      if (e.button !== 0) return;
+      startGesture(e.clientX, e.clientY);
+    });
+    tile.addEventListener("mousemove", e => {
+      if (!active) return;
+      moveGesture(e.clientX, e.clientY, e);
+    });
+    tile.addEventListener("mouseup", endGesture);
+    tile.addEventListener("mouseleave", () => {
+      if (!active) return;
+      active = false;
+      clearTimeout(longPressTimer);
+      resetVisual();
+    });
+  });
 }
 
 /* Modals */
@@ -519,7 +692,7 @@ function addAirline(e) {
   closeModal("airlineModal");
 }
 
-/* Contact Action Sheet (Call, WhatsApp, SMS, Email, Save vCard, Share, Delete) */
+/* Contact Action Sheet (Long Press) */
 function openActionSheet(id) {
   const c = state.contacts.find(x => x.id === id);
   if (!c) return;
