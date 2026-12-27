@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Airline Contact Directory</title>
+<!-- SheetJS for reading .xlsx / .xls / .csv files directly in the browser -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
   :root {
     --bg: #000000;
@@ -141,7 +143,7 @@
   .action-btn.sms { border-color: var(--blue); color: var(--blue); }
   .action-btn.del { border-color: var(--danger); color: var(--danger); }
 
-  .meta-note { font-size: 0.75rem; color: var(--muted); line-height: 1.4; margin-top: 8px; }
+  .meta-note { font-size: 0.75rem; color: var(--muted); line-height: 1.45; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -151,7 +153,7 @@
     <div class="app-title">Aviation Directory</div>
     <div class="header-btns">
       <button class="btn-sm accent" onclick="openAirlineModal()">+ Airline</button>
-      <button class="btn-sm" onclick="openCsvModal()">Import CSV</button>
+      <button class="btn-sm" onclick="openSheetModal()">Import Sheet</button>
     </div>
   </div>
   <input type="text" id="searchInput" class="search-input" placeholder="Search name, post, location, group..." oninput="render()">
@@ -165,7 +167,7 @@
 
 <div id="contactList" class="list-container"></div>
 
-<!-- Expanding Floating Action Button -->
+<!-- Floating Action Button -->
 <div class="fab-wrap">
   <button class="fab" title="Add Contact" onclick="openAddContactModal()">+</button>
 </div>
@@ -187,17 +189,17 @@
         <input type="text" id="cName" required placeholder="e.g. Rajesh Kumar">
       </div>
       <div class="field">
-        <label>Mobile Number (Exact 10 Digits) *</label>
-        <input type="tel" id="cMobile" maxlength="10" inputmode="numeric" required placeholder="9876543210" oninput="validateMobileLive()">
-        <div id="mobileErr" class="err-msg">Mobile number must be exactly 10 digits.</div>
+        <label>Mobile Number (10 digits or 12 digits with 91) *</label>
+        <input type="tel" id="cMobile" maxlength="12" inputmode="numeric" required placeholder="9876543210 or 919876543210" oninput="validateMobileLive()">
+        <div id="mobileErr" class="err-msg">Enter 10 digits or 12 digits starting with 91 (e.g. 919876543210).</div>
       </div>
       <div class="field">
-        <label>Post / Designation *</label>
-        <input type="text" id="cPost" required placeholder="e.g. B1 AME / Senior Tech">
+        <label>Post / Designation (Optional)</label>
+        <input type="text" id="cPost" placeholder="e.g. B1 AME / Senior Tech">
       </div>
       <div class="field">
-        <label>Location / Station *</label>
-        <input type="text" id="cLocation" required placeholder="e.g. HYD / NMI / GOX">
+        <label>Location / Station (Optional)</label>
+        <input type="text" id="cLocation" placeholder="e.g. HYD / NMI / GOX">
       </div>
       <div class="field">
         <label>Email ID (Optional)</label>
@@ -222,38 +224,41 @@
       </div>
       <label class="checkbox-row">
         <input type="checkbox" id="isAirline" checked>
-        <span>It is an Airline (auto-create all 14 aviation groups)</span>
+        <span>It is an Airline (auto-create all 16 aviation groups)</span>
       </label>
       <p class="meta-note">
-        Auto-creates: B1 AME line maintenance, B2 AME line maintenance, B1 Tech force, B2 tech force, commercial, security, quality, camo, head office, HR team, medical team, helper and loader, driver, others.
+        Auto-creates: B1 AME line maintenance, B2 AME line maintenance, B1 Tech force, B2 tech force, cabin crew, cockpit crew, commercial, security, quality, camo, head office, HR team, medical team, helper and loader, driver, others.
       </p>
       <button type="submit" class="btn-primary" style="margin-top:14px;">Create Groups</button>
     </form>
   </div>
 </div>
 
-<!-- CSV Import Modal -->
-<div id="csvModal" class="overlay" onclick="bgClose(event, 'csvModal')">
+<!-- Excel / Sheet Import Modal -->
+<div id="sheetModal" class="overlay" onclick="bgClose(event, 'sheetModal')">
   <div class="sheet">
     <div class="sheet-header">
-      <div class="sheet-title">Import Contacts via CSV</div>
-      <button class="close-btn" onclick="closeModal('csvModal')">&times;</button>
+      <div class="sheet-title">Import Excel / Sheet File</div>
+      <button class="close-btn" onclick="closeModal('sheetModal')">&times;</button>
     </div>
     <div class="field">
-      <label>Default Group (used if CSV has no "group" column)</label>
-      <select id="csvDefaultGroup" onchange="rememberGroupSelection(this.value)"></select>
+      <label>Save Imported Contacts To Group</label>
+      <select id="sheetDefaultGroup" onchange="rememberGroupSelection(this.value)"></select>
     </div>
     <div class="field">
-      <label>Choose CSV File</label>
-      <input type="file" id="csvFile" accept=".csv,text/csv">
+      <label>Choose .xlsx, .xls, or .csv File</label>
+      <input type="file" id="sheetFile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
     </div>
     <p class="meta-note">
-      Expected columns:<br>
-      <strong>name, mobile number, post, location, email id</strong><br>
-      (Numbers exceeding or below 10 digits are automatically skipped.)
+      Column order (first row skipped if it's a header):<br>
+      <strong>Col 1:</strong> Name *(Required)*<br>
+      <strong>Col 2:</strong> Mobile Number *(Required, 10 digits or 12 digits with 91)*<br>
+      <strong>Col 3:</strong> Post *(Optional)*<br>
+      <strong>Col 4:</strong> Location *(Optional)*<br>
+      <strong>Col 5:</strong> Email ID *(Optional)*
     </p>
-    <button class="btn-primary" style="margin-top:12px;" onclick="importCSV()">Import CSV Now</button>
-    <button class="btn-sm" style="width:100%; margin-top:8px; padding:10px;" onclick="downloadSampleCSV()">Download Sample CSV Template</button>
+    <button class="btn-primary" style="margin-top:12px;" onclick="importSheetFile()">Import Sheet Now</button>
+    <button class="btn-sm" style="width:100%; margin-top:8px; padding:10px;" onclick="downloadSampleXLSX()">Download Sample Excel (.xlsx)</button>
   </div>
 </div>
 
@@ -277,6 +282,8 @@ const AIRLINE_GROUPS = [
   "B2 AME line maintenance",
   "B1 Tech force",
   "B2 tech force",
+  "cabin crew",
+  "cockpit crew",
   "commercial",
   "security",
   "quality",
@@ -290,7 +297,8 @@ const AIRLINE_GROUPS = [
 ];
 
 const STORAGE_KEY = "aviation_dir_v1";
-const SWIPE_THRESHOLD = 70;   // px to trigger WhatsApp / SMS
+const SWIPE_THRESHOLD = 90;   // px to trigger WhatsApp / SMS
+const TAP_MAX_MOVE = 8;       // strict tap vs. drag threshold
 const LONG_PRESS_MS = 500;    // ms hold to open options
 
 let state = loadState();
@@ -302,14 +310,28 @@ function loadState() {
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
+      const airlines = Array.isArray(parsed.airlines) && parsed.airlines.length ? parsed.airlines : ["Fly91"];
+      const groups = Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : AIRLINE_GROUPS.map(g => `Fly91 ${g}`);
+
+      airlines.forEach(airline => {
+        ["cabin crew", "cockpit crew"].forEach(newGrp => {
+          const full = `${airline} ${newGrp}`;
+          if (!groups.includes(full)) groups.push(full);
+        });
+      });
+
+      const contacts = Array.isArray(parsed.contacts)
+        ? parsed.contacts.map(c => ({ ...c, mobile: normalizeIndianMobile(c.mobile) || String(c.mobile || "") }))
+        : [];
+
       return {
-        airlines: Array.isArray(parsed.airlines) && parsed.airlines.length ? parsed.airlines : ["Fly91"],
-        groups: Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : AIRLINE_GROUPS.map(g => `Fly91 ${g}`),
-        contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+        airlines,
+        groups,
+        contacts,
         lastAirline: parsed.lastAirline || "ALL",
         lastGroup: parsed.lastGroup || "ALL"
       };
-    } catch(e) {}
+    } catch (e) {}
   }
   return {
     airlines: ["Fly91"],
@@ -368,9 +390,9 @@ function populateGroupDropdown() {
 function populateModalGroupDropdowns() {
   const options = state.groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
   const cGroup = document.getElementById("cGroup");
-  const csvGroup = document.getElementById("csvDefaultGroup");
+  const sGroup = document.getElementById("sheetDefaultGroup");
   cGroup.innerHTML = options;
-  csvGroup.innerHTML = options;
+  sGroup.innerHTML = options;
 
   const preferred = (selectedGroup !== "ALL" && state.groups.includes(selectedGroup))
     ? selectedGroup
@@ -378,7 +400,7 @@ function populateModalGroupDropdowns() {
 
   if (preferred) {
     cGroup.value = preferred;
-    csvGroup.value = preferred;
+    sGroup.value = preferred;
   }
 }
 
@@ -426,14 +448,14 @@ function render() {
     const matchGroup = selectedGroup === "ALL" || c.group === selectedGroup;
     const matchQ = !q ||
       c.name.toLowerCase().includes(q) ||
-      c.post.toLowerCase().includes(q) ||
-      c.location.toLowerCase().includes(q) ||
+      (c.post || "").toLowerCase().includes(q) ||
+      (c.location || "").toLowerCase().includes(q) ||
       c.group.toLowerCase().includes(q);
     return matchAirline && matchGroup && matchQ;
   });
 
   if (filtered.length === 0) {
-    list.innerHTML = `<div class="empty-state">No contacts found. Tap <strong>+</strong> to add a contact or use <strong>Import CSV</strong>.</div>`;
+    list.innerHTML = `<div class="empty-state">No contacts found. Tap <strong>+</strong> to add a contact or use <strong>Import Sheet</strong>.</div>`;
     return;
   }
 
@@ -446,14 +468,29 @@ function render() {
       <div class="contact-tile">
         <div class="tile-line1">
           <span class="tile-name">${esc(c.name)}</span>
-          <span class="tile-loc">${esc(c.location)}</span>
+          <span class="tile-loc">${esc(c.location || "")}</span>
         </div>
-        <div class="tile-line2">${esc(c.post)} • ${esc(c.group)}</div>
+        <div class="tile-line2">${c.post ? esc(c.post) + " • " : ""}${esc(c.group)}</div>
       </div>
     </div>
   `).join("");
 
   attachTileGestures();
+}
+
+/* Mobile 10-Digit / 12-Digit (91-prefixed) Indian Normalization */
+function normalizeIndianMobile(val) {
+  const digits = String(val || "").replace(/\D/g, "");
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  return "";
+}
+
+/* Direct WhatsApp launcher (avoids popup blocker on swipe) */
+function openWhatsApp(mobile) {
+  const tenDigit = normalizeIndianMobile(mobile);
+  if (!tenDigit) return;
+  window.location.href = `https://wa.me/91${tenDigit}`;
 }
 
 /* Touch & Mouse Gesture Handler */
@@ -487,7 +524,7 @@ function attachTileGestures() {
       isLongPress = false;
       active = true;
       longPressTimer = setTimeout(() => {
-        if (!active || Math.abs(deltaX) > 10 || isScrolling) return;
+        if (!active || Math.abs(deltaX) > TAP_MAX_MOVE || isScrolling) return;
         isLongPress = true;
         if (navigator.vibrate) navigator.vibrate(25);
         resetVisual();
@@ -507,11 +544,11 @@ function attachTileGestures() {
         return;
       }
 
-      if (Math.abs(deltaX) > 10) {
+      if (Math.abs(deltaX) > TAP_MAX_MOVE) {
         clearTimeout(longPressTimer);
         if (e && e.cancelable) e.preventDefault();
         tile.classList.add("swiping");
-        const clamped = Math.max(-110, Math.min(110, deltaX));
+        const clamped = Math.max(-120, Math.min(120, deltaX));
         tile.style.transform = `translateX(${clamped}px)`;
 
         if (deltaX > 0) {
@@ -536,21 +573,22 @@ function attachTileGestures() {
         return;
       }
 
+      const tenDigit = normalizeIndianMobile(contact.mobile) || String(contact.mobile || "").replace(/\D/g, "");
+
       if (deltaX >= SWIPE_THRESHOLD) {
         resetVisual();
-        window.open(`https://wa.me/91${contact.mobile}`, "_blank");
+        openWhatsApp(contact.mobile);
       } else if (deltaX <= -SWIPE_THRESHOLD) {
         resetVisual();
-        window.location.href = `sms:${contact.mobile}`;
-      } else if (Math.abs(deltaX) < 10) {
+        window.location.href = `sms:${tenDigit}`;
+      } else if (Math.abs(deltaX) <= TAP_MAX_MOVE) {
         resetVisual();
-        window.location.href = `tel:${contact.mobile}`;
+        window.location.href = `tel:${tenDigit}`;
       } else {
         resetVisual();
       }
     };
 
-    // Touch events (Mobile)
     tile.addEventListener("touchstart", e => {
       const t = e.touches[0];
       startGesture(t.clientX, t.clientY);
@@ -568,14 +606,13 @@ function attachTileGestures() {
       resetVisual();
     });
 
-    // Prevent browser context menu on mobile long-press
     tile.addEventListener("contextmenu", e => {
       e.preventDefault();
       clearTimeout(longPressTimer);
       openActionSheet(id);
     });
 
-    // Mouse fallback (Desktop testing)
+    // Mouse fallback for desktop testing
     tile.addEventListener("mousedown", e => {
       if (e.button !== 0) return;
       startGesture(e.clientX, e.clientY);
@@ -608,10 +645,10 @@ function openAirlineModal() {
   document.getElementById("airlineModal").classList.add("open");
 }
 
-function openCsvModal() {
-  document.getElementById("csvFile").value = "";
+function openSheetModal() {
+  document.getElementById("sheetFile").value = "";
   populateModalGroupDropdowns();
-  document.getElementById("csvModal").classList.add("open");
+  document.getElementById("sheetModal").classList.add("open");
 }
 
 function closeModal(id) {
@@ -622,23 +659,21 @@ function bgClose(e, id) {
   if (e.target.id === id) closeModal(id);
 }
 
-/* Mobile 10-Digit Validation */
-function clean10Digits(val) {
-  return String(val || "").replace(/\D/g, "");
-}
-
 function validateMobileLive() {
   const input = document.getElementById("cMobile");
-  const digits = clean10Digits(input.value).slice(0, 10);
+  const digits = String(input.value || "").replace(/\D/g, "").slice(0, 12);
   input.value = digits;
+
   const err = document.getElementById("mobileErr");
-  err.style.display = (digits.length > 0 && digits.length !== 10) ? "block" : "none";
+  const valid = normalizeIndianMobile(digits) !== "";
+  err.textContent = "Enter 10 digits or 12 digits starting with 91 (e.g. 919876543210).";
+  err.style.display = (digits.length > 0 && !valid) ? "block" : "none";
 }
 
 function saveContact(e) {
   e.preventDefault();
-  const mobile = clean10Digits(document.getElementById("cMobile").value);
-  if (mobile.length !== 10) {
+  const mobile = normalizeIndianMobile(document.getElementById("cMobile").value);
+  if (!mobile) {
     document.getElementById("mobileErr").style.display = "block";
     return;
   }
@@ -696,8 +731,10 @@ function addAirline(e) {
 function openActionSheet(id) {
   const c = state.contacts.find(x => x.id === id);
   if (!c) return;
+  const tenDigit = normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, "");
   document.getElementById("actName").textContent = c.name;
-  document.getElementById("actSub").textContent = `${c.post} • ${c.location} • ${c.group}`;
+  const metaParts = [c.post, c.location, c.group].filter(Boolean);
+  document.getElementById("actSub").textContent = metaParts.join(" • ");
 
   const grid = document.getElementById("actionGrid");
   const emailBtn = c.email
@@ -705,9 +742,9 @@ function openActionSheet(id) {
     : `<div class="action-btn" style="opacity:0.35;pointer-events:none;"><span>✉️</span>No Email</div>`;
 
   grid.innerHTML = `
-    <a class="action-btn call" href="tel:${c.mobile}"><span>📞</span>Call</a>
-    <a class="action-btn wa" href="https://wa.me/91${c.mobile}" target="_blank"><span>💬</span>WhatsApp</a>
-    <a class="action-btn sms" href="sms:${c.mobile}"><span>✉️</span>SMS</a>
+    <a class="action-btn call" href="tel:${tenDigit}"><span>📞</span>Call</a>
+    <a class="action-btn wa" href="https://wa.me/91${tenDigit}"><span>💬</span>WhatsApp</a>
+    <a class="action-btn sms" href="sms:${tenDigit}"><span>✉️</span>SMS</a>
     ${emailBtn}
     <button class="action-btn" onclick="downloadVCard('${c.id}')"><span>💾</span>Save Phone</button>
     <button class="action-btn" onclick="shareContact('${c.id}')"><span>🔗</span>Share</button>
@@ -719,15 +756,16 @@ function openActionSheet(id) {
 function downloadVCard(id) {
   const c = state.contacts.find(x => x.id === id);
   if (!c) return;
+  const tenDigit = normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, "");
   const vcf = [
     "BEGIN:VCARD",
     "VERSION:3.0",
     `FN:${c.name}`,
     `ORG:${c.group}`,
-    `TITLE:${c.post}`,
-    `TEL;TYPE=CELL:+91${c.mobile}`,
+    c.post ? `TITLE:${c.post}` : "",
+    `TEL;TYPE=CELL:+91${tenDigit}`,
     c.email ? `EMAIL:${c.email}` : "",
-    `ADR;TYPE=WORK:;;${c.location};;;;`,
+    c.location ? `ADR;TYPE=WORK:;;${c.location};;;;` : "",
     "END:VCARD"
   ].filter(Boolean).join("\n");
 
@@ -741,11 +779,20 @@ function downloadVCard(id) {
 function shareContact(id) {
   const c = state.contacts.find(x => x.id === id);
   if (!c) return;
-  const text = `${c.name}\nPost: ${c.post}\nLocation: ${c.location}\nGroup: ${c.group}\nMobile: ${c.mobile}` + (c.email ? `\nEmail: ${c.email}` : "");
+  const tenDigit = normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, "");
+  const lines = [
+    c.name,
+    c.post ? `Post: ${c.post}` : "",
+    c.location ? `Location: ${c.location}` : "",
+    `Group: ${c.group}`,
+    `Mobile: ${tenDigit}`,
+    c.email ? `Email: ${c.email}` : ""
+  ].filter(Boolean).join("\n");
+
   if (navigator.share) {
-    navigator.share({ title: c.name, text }).catch(() => {});
+    navigator.share({ title: c.name, text: lines }).catch(() => {});
   } else {
-    navigator.clipboard.writeText(text).then(() => alert("Contact copied to clipboard!"));
+    navigator.clipboard.writeText(lines).then(() => alert("Contact copied to clipboard!"));
   }
 }
 
@@ -758,89 +805,46 @@ function deleteContact(id) {
   render();
 }
 
-/* CSV Import & Template */
-function importCSV() {
-  const file = document.getElementById("csvFile").files[0];
-  if (!file) { alert("Please choose a CSV file first."); return; }
-  const defaultGroup = document.getElementById("csvDefaultGroup").value;
+/* Excel (.xlsx / .xls / .csv) Import by strict column index */
+function importSheetFile() {
+  if (typeof XLSX === "undefined") {
+    alert("Excel library failed to load. Please check your internet connection and reload the page.");
+    return;
+  }
+  const file = document.getElementById("sheetFile").files[0];
+  if (!file) { alert("Please choose an .xlsx, .xls, or .csv file first."); return; }
+  const defaultGroup = document.getElementById("sheetDefaultGroup").value;
 
   const reader = new FileReader();
   reader.onload = function(e) {
-    const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-    if (lines.length < 2) { alert("CSV has no data rows."); return; }
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: "array" });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
 
-    const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase().trim());
-    const idxName = headers.findIndex(h => h.includes("name"));
-    const idxMob = headers.findIndex(h => h.includes("mobile") || h.includes("phone") || h.includes("number"));
-    const idxPost = headers.findIndex(h => h.includes("post") || h.includes("designation") || h.includes("role"));
-    const idxLoc = headers.findIndex(h => h.includes("location") || h.includes("station"));
-    const idxEmail = headers.findIndex(h => h.includes("email"));
-    const idxGroup = headers.findIndex(h => h.includes("group"));
+      if (!rows.length) {
+        alert("The selected sheet is empty.");
+        return;
+      }
 
-    if (idxName === -1 || idxMob === -1) {
-      alert("CSV must contain 'name' and 'mobile number' columns.");
-      return;
-    }
+      // Auto-skip row 0 if it looks like a header or lacks a valid 10/12-digit Indian number
+      const firstRowCol0 = String(rows[0][0] || "").toLowerCase();
+      const firstRowMobile = normalizeIndianMobile(rows[0][1] || "");
+      const startRow = (firstRowCol0.includes("name") || !firstRowMobile) ? 1 : 0;
 
-    let added = 0, skipped = 0;
-    for (let i = 1; i < lines.length; i++) {
-      const cols = parseCSVLine(lines[i]);
-      const name = (cols[idxName] || "").trim();
-      const mobile = clean10Digits(cols[idxMob] || "");
-      if (!name || mobile.length !== 10) { skipped++; continue; }
+      let added = 0, skipped = 0;
+      for (let i = startRow; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || (!r[0] && !r[1])) continue;
 
-      const grp = (idxGroup !== -1 && cols[idxGroup] && cols[idxGroup].trim()) ? cols[idxGroup].trim() : defaultGroup;
-      if (!state.groups.includes(grp)) state.groups.push(grp);
+        const name = String(r[0] || "").trim();
+        const mobile = normalizeIndianMobile(r[1] || "");
 
-      state.contacts.push({
-        id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5),
-        group: grp,
-        name,
-        mobile,
-        post: idxPost !== -1 ? (cols[idxPost] || "").trim() : "",
-        location: idxLoc !== -1 ? (cols[idxLoc] || "").trim() : "",
-        email: idxEmail !== -1 ? (cols[idxEmail] || "").trim() : ""
-      });
-      added++;
-    }
+        // Only Name and valid 10-digit or 91-prefixed 12-digit Mobile Number are mandatory
+        if (!name || !mobile) {
+          skipped++;
+          continue;
+        }
 
-    selectedGroup = defaultGroup;
-    saveState();
-    populateGroupDropdown();
-    render();
-    closeModal("csvModal");
-    alert(`Import complete!\nAdded: ${added}\nSkipped (invalid 10-digit number/empty): ${skipped}`);
-  };
-  reader.readAsText(file);
-}
-
-function parseCSVLine(text) {
-  const result = [];
-  let cur = "", inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '"') { inQuotes = !inQuotes; }
-    else if (ch === ',' && !inQuotes) { result.push(cur); cur = ""; }
-    else { cur += ch; }
-  }
-  result.push(cur);
-  return result;
-}
-
-function downloadSampleCSV() {
-  const csv = "name,mobile number,post,location,email id\nAmit Sharma,9876543210,B1 AME,HYD,amit@fly91.in\nSuresh Nair,9123456789,B2 Tech Force,GOX,suresh@fly91.in";
-  const blob = new Blob([csv], { type: "text/csv" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "contacts_template.csv";
-  a.click();
-}
-
-function esc(s) {
-  return String(s || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-}
-
-init();
-</script>
-</body>
-</html>
+        const post = String(r[2]
