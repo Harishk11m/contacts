@@ -441,7 +441,7 @@
         <input type="text" id="aName" required placeholder="e.g. IndiGo, Air India, Akasa">
       </div>
       <p class="meta-note">
-        The new company will be added to the dropdown list immediately. All standard aviation groups remain available to filter contacts by company.
+        The new company will be added to the dropdown list immediately.
       </p>
       <button type="submit" class="btn-primary">Add Company</button>
     </form>
@@ -510,27 +510,9 @@
 </div>
 
 <script>
-const DEFAULT_GROUPS = [
-  "B1 AME line maintenance",
-  "B2 AME line maintenance",
-  "B1 Tech force",
-  "B2 tech force",
-  "cabin crew",
-  "cockpit crew",
-  "commercial",
-  "security",
-  "quality",
-  "camo",
-  "head office",
-  "HR team",
-  "medical team",
-  "helper and loader",
-  "driver",
-  "Others"
-];
-
-const STORAGE_KEY = "aviation_dir_v2";
-const OLD_STORAGE_KEY = "aviation_dir_v1";
+const STORAGE_KEY = "aviation_dir_v3";
+const OLD_STORAGE_KEY_V2 = "aviation_dir_v2";
+const OLD_STORAGE_KEY_V1 = "aviation_dir_v1";
 const SWIPE_THRESHOLD = 90;
 const TAP_MAX_MOVE = 8;
 const LONG_PRESS_MS = 500;
@@ -558,21 +540,13 @@ function addUniqueCI(list, value) {
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY_V2) || localStorage.getItem(OLD_STORAGE_KEY_V1);
     if (raw) {
       const parsed = JSON.parse(raw);
       const companies = Array.isArray(parsed.companies) && parsed.companies.length
         ? [...parsed.companies]
         : (Array.isArray(parsed.airlines) && parsed.airlines.length ? [...parsed.airlines] : ["Fly91"]);
-      const groups = [...DEFAULT_GROUPS];
-      if (Array.isArray(parsed.groups)) {
-        parsed.groups.forEach(g => {
-          const clean = String(g || "").trim();
-          if (clean && !companies.some(c => clean.toLowerCase().startsWith(c.toLowerCase() + " "))) {
-            addUniqueCI(groups, clean);
-          }
-        });
-      }
+      const groups = ["Others"];
 
       const contacts = Array.isArray(parsed.contacts)
         ? parsed.contacts.map(c => {
@@ -619,7 +593,7 @@ function loadState() {
 
   return {
     companies: ["Fly91", "Others"],
-    groups: [...DEFAULT_GROUPS],
+    groups: ["Others"],
     contacts: [],
     lastCompany: "ALL",
     lastGroup: "ALL"
