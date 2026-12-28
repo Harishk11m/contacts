@@ -488,7 +488,7 @@
       <strong>Col E:</strong> Group Name •
       <strong>Col F:</strong> Company Name •
       <strong>Col G:</strong> Email ID (Optional)<br>
-      Blank Group/Company cells automatically go to <strong>Others</strong>. New names are added to the dropdowns automatically.
+      Duplicate mobile numbers are skipped automatically. Blank Group/Company cells go to <strong>Others</strong>.
     </p>
     <button type="button" class="btn-primary" id="btnImportSheet">Import Sheet Now</button>
     <button type="button" class="btn-sm" id="btnSampleXlsx" style="width:100%; margin-top:8px; padding:10px;">Download Sample Excel (.xlsx)</button>
@@ -939,7 +939,11 @@ function importSheetFile() {
       const firstMob = normalizeIndianMobile(rows[0][1] || "");
       const startRow = (firstName.includes("name") || !firstMob) ? 1 : 0;
 
-      let added = 0, skipped = 0;
+      const existingMobiles = new Set(
+        state.contacts.map(c => normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, ""))
+      );
+
+      let added = 0, skipped = 0, duplicates = 0;
       const newContacts = [];
 
       for (let i = startRow; i < rows.length; i++) {
@@ -947,6 +951,12 @@ function importSheetFile() {
         const name = String(r[0] || "").trim();
         const mobile = normalizeIndianMobile(r[1] || "");
         if (!name || !mobile) { skipped++; continue; }
+
+        if (existingMobiles.has(mobile)) {
+          duplicates++;
+          continue;
+        }
+        existingMobiles.add(mobile);
 
         const rawGroup = String(r[4] || "").trim() || "Others";
         const rawCompany = String(r[5] || "").trim() || "Others";
@@ -977,7 +987,7 @@ function importSheetFile() {
       populateGroupDropdown();
       render();
       closeModal("sheetModal");
-      alert(`Imported: ${added}\nSkipped: ${skipped}`);
+      alert(`Imported: ${added}\nDuplicates skipped: ${duplicates}\nInvalid/skipped: ${skipped}`);
     } catch (err) {
       alert("Unable to read sheet file.");
     }
