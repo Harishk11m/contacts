@@ -472,7 +472,7 @@
 <div id="sheetModal" class="overlay">
   <div class="sheet">
     <div class="sheet-header">
-      <div class="sheet-title">Import Excel / Sheet File</div>
+      <div class="sheet-title">Import Excel / Sheet File (Replace All)</div>
       <button type="button" class="close-btn" data-close="sheetModal">&times;</button>
     </div>
     <div class="field">
@@ -480,6 +480,7 @@
       <input type="file" id="sheetFile" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
     </div>
     <p class="meta-note">
+      <strong>Warning:</strong> Importing replaces all existing contacts, companies, and groups with the fresh sheet.<br>
       Column order (header row auto-skipped):<br>
       <strong>Col A:</strong> Name (Required) •
       <strong>Col B:</strong> Mobile (Required, 10 or 12 digits with 91) •
@@ -488,9 +489,9 @@
       <strong>Col E:</strong> Group Name •
       <strong>Col F:</strong> Company Name •
       <strong>Col G:</strong> Email ID (Optional)<br>
-      Duplicate mobile numbers are skipped automatically. Blank Group/Company cells go to <strong>Others</strong>.
+      Duplicate mobile numbers inside the sheet are skipped automatically.
     </p>
-    <button type="button" class="btn-primary" id="btnImportSheet">Import Sheet Now</button>
+    <button type="button" class="btn-primary" id="btnImportSheet">Replace & Import Sheet</button>
     <button type="button" class="btn-sm" id="btnSampleXlsx" style="width:100%; margin-top:8px; padding:10px;">Download Sample Excel (.xlsx)</button>
   </div>
 </div>
@@ -928,6 +929,11 @@ function importSheetFile() {
   const file = document.getElementById("sheetFile").files[0];
   if (!file) { alert("Choose an .xlsx, .xls, or .csv file first."); return; }
 
+  const previousCount = state.contacts.length;
+  if (previousCount > 0 && !confirm(`Replace all ${previousCount} existing contacts with "${file.name}"?`)) {
+    return;
+  }
+
   const reader = new FileReader();
   reader.onload = e => {
     try {
@@ -939,12 +945,12 @@ function importSheetFile() {
       const firstMob = normalizeIndianMobile(rows[0][1] || "");
       const startRow = (firstName.includes("name") || !firstMob) ? 1 : 0;
 
-      const existingMobiles = new Set(
-        state.contacts.map(c => normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, ""))
-      );
+      const freshCompanies = ["Others"];
+      const freshGroups = ["Others"];
+      const seenMobiles = new Set();
+      const freshContacts = [];
 
       let added = 0, skipped = 0, duplicates = 0;
-      const newContacts = [];
 
       for (let i = startRow; i < rows.length; i++) {
         const r = rows[i] || [];
@@ -952,18 +958,18 @@ function importSheetFile() {
         const mobile = normalizeIndianMobile(r[1] || "");
         if (!name || !mobile) { skipped++; continue; }
 
-        if (existingMobiles.has(mobile)) {
+        if (seenMobiles.has(mobile)) {
           duplicates++;
           continue;
         }
-        existingMobiles.add(mobile);
+        seenMobiles.add(mobile);
 
         const rawGroup = String(r[4] || "").trim() || "Others";
         const rawCompany = String(r[5] || "").trim() || "Others";
-        const group = addUniqueCI(state.groups, rawGroup);
-        const company = addUniqueCI(state.companies, rawCompany);
+        const group = addUniqueCI(freshGroups, rawGroup);
+        const company = addUniqueCI(freshCompanies, rawCompany);
 
-        newContacts.push({
+        freshContacts.push({
           id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5),
           company,
           group,
@@ -976,18 +982,18 @@ function importSheetFile() {
         added++;
       }
 
-      if (newContacts.length) {
-        state.contacts.push(...newContacts);
-        selectedCompany = "ALL";
-        selectedGroup = "ALL";
-      }
+      state.contacts = freshContacts;
+      state.companies = freshCompanies;
+      state.groups = freshGroups;
+      selectedCompany = "ALL";
+      selectedGroup = "ALL";
 
       saveState();
       populateCompanyDropdown();
       populateGroupDropdown();
       render();
       closeModal("sheetModal");
-      alert(`Imported: ${added}\nDuplicates skipped: ${duplicates}\nInvalid/skipped: ${skipped}`);
+      alert(`Replaced old entries.\nImported: ${added}\nDuplicates skipped: ${duplicates}\nInvalid/skipped: ${skipped}`);
     } catch (err) {
       alert("Unable to read sheet file.");
     }
