@@ -78,7 +78,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 7px 10px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
   }
 
@@ -104,17 +104,24 @@
   }
 
   .filter-row {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-top: 8px;
   }
 
-  .hint-bar {
-    font-size: 0.72rem;
+  .stats-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
     color: var(--muted);
-    text-align: center;
-    padding: 7px 14px 2px;
+    padding: 8px 14px 2px;
+  }
+
+  .stats-count {
+    color: var(--accent);
+    font-weight: 700;
   }
 
   .list-container {
@@ -298,20 +305,6 @@
     border-color: var(--accent);
   }
 
-  .checkbox-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 10px 0 12px;
-    font-size: 0.86rem;
-  }
-
-  .checkbox-row input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--accent);
-  }
-
   .err-msg {
     color: var(--danger);
     font-size: 0.78rem;
@@ -371,19 +364,23 @@
   <div class="top-row">
     <div class="app-title">Aviation Directory</div>
     <div class="header-btns">
-      <button type="button" class="btn-sm accent" id="btnOpenAirline">+ Airline</button>
-      <button type="button" class="btn-sm" id="btnOpenSheet">Import Sheet</button>
+      <button type="button" class="btn-sm accent" id="btnOpenCompany">+ Company</button>
+      <button type="button" class="btn-sm accent" id="btnOpenGroup">+ Group</button>
+      <button type="button" class="btn-sm" id="btnOpenSheet">Import</button>
       <button type="button" class="btn-sm" id="btnExportJson">Backup</button>
     </div>
   </div>
-  <input type="text" id="searchInput" class="search-input" placeholder="Search name, post, location, group...">
+  <input type="text" id="searchInput" class="search-input" placeholder="Search name, post, location, company, group...">
   <div class="filter-row">
-    <select id="airlineFilter" class="select-input"></select>
+    <select id="companyFilter" class="select-input"></select>
     <select id="groupSelect" class="select-input"></select>
   </div>
 </header>
 
-<div class="hint-bar">Tap: Call • Swipe Right: WhatsApp • Swipe Left: SMS • Hold: Options</div>
+<div class="stats-bar">
+  <span>Tap: Call • Swipe → WA • Swipe ← SMS • Hold: Options</span>
+  <span class="stats-count" id="shownCount">0 shown</span>
+</div>
 
 <div id="contactList" class="list-container"></div>
 
@@ -397,6 +394,10 @@
       <button type="button" class="close-btn" data-close="contactModal">&times;</button>
     </div>
     <form id="contactForm">
+      <div class="field">
+        <label for="cCompany">Company / Airline *</label>
+        <select id="cCompany" required></select>
+      </div>
       <div class="field">
         <label for="cGroup">Group *</label>
         <select id="cGroup" required></select>
@@ -427,26 +428,42 @@
   </div>
 </div>
 
-<!-- Add Airline Modal -->
-<div id="airlineModal" class="overlay">
+<!-- Add Company Modal -->
+<div id="companyModal" class="overlay">
   <div class="sheet">
     <div class="sheet-header">
-      <div class="sheet-title">Add Airline / Company</div>
-      <button type="button" class="close-btn" data-close="airlineModal">&times;</button>
+      <div class="sheet-title">Add Company / Airline</div>
+      <button type="button" class="close-btn" data-close="companyModal">&times;</button>
     </div>
-    <form id="airlineForm">
+    <form id="companyForm">
       <div class="field">
-        <label for="aName">Airline / Company Name *</label>
+        <label for="aName">Company / Airline Name *</label>
         <input type="text" id="aName" required placeholder="e.g. IndiGo, Air India, Akasa">
       </div>
-      <label class="checkbox-row">
-        <input type="checkbox" id="isAirline" checked>
-        <span>It is an Airline (auto-create all 16 aviation groups)</span>
-      </label>
       <p class="meta-note">
-        Auto-creates: B1 AME line maintenance, B2 AME line maintenance, B1 Tech force, B2 tech force, cabin crew, cockpit crew, commercial, security, quality, camo, head office, HR team, medical team, helper and loader, driver, others.
+        The new company will be added to the dropdown list immediately. All standard aviation groups remain available to filter contacts by company.
       </p>
-      <button type="submit" class="btn-primary">Create Groups</button>
+      <button type="submit" class="btn-primary">Add Company</button>
+    </form>
+  </div>
+</div>
+
+<!-- Add Group Modal -->
+<div id="groupModal" class="overlay">
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">Add Group Name</div>
+      <button type="button" class="close-btn" data-close="groupModal">&times;</button>
+    </div>
+    <form id="groupForm">
+      <div class="field">
+        <label for="gName">Group Name *</label>
+        <input type="text" id="gName" required placeholder="e.g. Avionics, Ground Handling, Stores">
+      </div>
+      <p class="meta-note">
+        The new group will appear in the Group dropdown across all companies.
+      </p>
+      <button type="submit" class="btn-primary">Add Group</button>
     </form>
   </div>
 </div>
@@ -464,7 +481,14 @@
     </div>
     <p class="meta-note">
       Column order (header row auto-skipped):<br>
-      <strong>Col 1:</strong> Name (Required) • <strong>Col 2:</strong> Mobile (Required, 10 or 12 digits with 91) • <strong>Col 3:</strong> Post • <strong>Col 4:</strong> Location • <strong>Col 5:</strong> Email ID • <strong>Col 6:</strong> Group (blank rows go to a separate <strong>Others</strong> group)
+      <strong>Col A:</strong> Name (Required) •
+      <strong>Col B:</strong> Mobile (Required, 10 or 12 digits with 91) •
+      <strong>Col C:</strong> Post •
+      <strong>Col D:</strong> Location •
+      <strong>Col E:</strong> Group Name •
+      <strong>Col F:</strong> Company Name •
+      <strong>Col G:</strong> Email ID (Optional)<br>
+      Blank Group/Company cells automatically go to <strong>Others</strong>. New names are added to the dropdowns automatically.
     </p>
     <button type="button" class="btn-primary" id="btnImportSheet">Import Sheet Now</button>
     <button type="button" class="btn-sm" id="btnSampleXlsx" style="width:100%; margin-top:8px; padding:10px;">Download Sample Excel (.xlsx)</button>
@@ -486,7 +510,7 @@
 </div>
 
 <script>
-const AIRLINE_GROUPS = [
+const DEFAULT_GROUPS = [
   "B1 AME line maintenance",
   "B2 AME line maintenance",
   "B1 Tech force",
@@ -502,16 +526,17 @@ const AIRLINE_GROUPS = [
   "medical team",
   "helper and loader",
   "driver",
-  "others"
+  "Others"
 ];
 
-const STORAGE_KEY = "aviation_dir_v1";
+const STORAGE_KEY = "aviation_dir_v2";
+const OLD_STORAGE_KEY = "aviation_dir_v1";
 const SWIPE_THRESHOLD = 90;
 const TAP_MAX_MOVE = 8;
 const LONG_PRESS_MS = 500;
 
 let state = loadState();
-let selectedAirline = state.lastAirline || "ALL";
+let selectedCompany = state.lastCompany || "ALL";
 let selectedGroup = state.lastGroup || "ALL";
 let activeActionContactId = null;
 
@@ -522,56 +547,87 @@ function normalizeIndianMobile(val) {
   return "";
 }
 
+function addUniqueCI(list, value) {
+  const v = String(value || "").trim();
+  if (!v) return "";
+  const existing = list.find(item => item.toLowerCase() === v.toLowerCase());
+  if (existing) return existing;
+  list.push(v);
+  return v;
+}
+
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      const airlines = Array.isArray(parsed.airlines) && parsed.airlines.length ? parsed.airlines : ["Fly91"];
-      const groups = Array.isArray(parsed.groups) && parsed.groups.length
-        ? [...parsed.groups]
-        : AIRLINE_GROUPS.map(g => `Fly91 ${g}`);
-
-      airlines.forEach(airline => {
-        AIRLINE_GROUPS.forEach(g => {
-          const full = `${airline} ${g}`;
-          if (!groups.includes(full)) groups.push(full);
+      const companies = Array.isArray(parsed.companies) && parsed.companies.length
+        ? [...parsed.companies]
+        : (Array.isArray(parsed.airlines) && parsed.airlines.length ? [...parsed.airlines] : ["Fly91"]);
+      const groups = [...DEFAULT_GROUPS];
+      if (Array.isArray(parsed.groups)) {
+        parsed.groups.forEach(g => {
+          const clean = String(g || "").trim();
+          if (clean && !companies.some(c => clean.toLowerCase().startsWith(c.toLowerCase() + " "))) {
+            addUniqueCI(groups, clean);
+          }
         });
-      });
+      }
 
       const contacts = Array.isArray(parsed.contacts)
-        ? parsed.contacts.map(c => ({
-            id: c.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-            group: c.group || "Others",
-            name: String(c.name || "").trim(),
-            mobile: normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, ""),
-            post: String(c.post || "").trim(),
-            location: String(c.location || "").trim(),
-            email: String(c.email || "").trim()
-          })).filter(c => c.name && c.mobile)
+        ? parsed.contacts.map(c => {
+            let company = String(c.company || "").trim();
+            let group = String(c.group || "Others").trim();
+
+            if (!company) {
+              const matched = companies.find(co => group.toLowerCase().startsWith(co.toLowerCase() + " "));
+              if (matched) {
+                company = matched;
+                group = group.slice(matched.length + 1).trim() || "Others";
+              } else {
+                company = "Others";
+              }
+            }
+            company = addUniqueCI(companies, company) || "Others";
+            group = addUniqueCI(groups, group) || "Others";
+
+            return {
+              id: c.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+              company,
+              group,
+              name: String(c.name || "").trim(),
+              mobile: normalizeIndianMobile(c.mobile) || String(c.mobile || "").replace(/\D/g, ""),
+              post: String(c.post || "").trim(),
+              location: String(c.location || "").trim(),
+              email: String(c.email || "").trim()
+            };
+          }).filter(c => c.name && c.mobile)
         : [];
 
+      addUniqueCI(companies, "Others");
+      addUniqueCI(groups, "Others");
+
       return {
-        airlines,
+        companies,
         groups,
         contacts,
-        lastAirline: parsed.lastAirline || "ALL",
+        lastCompany: parsed.lastCompany || parsed.lastAirline || "ALL",
         lastGroup: parsed.lastGroup || "ALL"
       };
     }
   } catch (err) {}
 
   return {
-    airlines: ["Fly91"],
-    groups: AIRLINE_GROUPS.map(g => `Fly91 ${g}`),
+    companies: ["Fly91", "Others"],
+    groups: [...DEFAULT_GROUPS],
     contacts: [],
-    lastAirline: "ALL",
+    lastCompany: "ALL",
     lastGroup: "ALL"
   };
 }
 
 function saveState() {
-  state.lastAirline = selectedAirline;
+  state.lastCompany = selectedCompany;
   state.lastGroup = selectedGroup;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
@@ -582,77 +638,81 @@ function esc(s) {
   }[m]));
 }
 
-function getVisibleGroups() {
-  if (selectedAirline === "ALL") return state.groups;
-  const prefix = selectedAirline.toLowerCase() + " ";
-  return state.groups.filter(g => g.toLowerCase().startsWith(prefix) || g === "Others");
+function countInCompany(company) {
+  if (company === "ALL") return state.contacts.length;
+  const target = company.toLowerCase();
+  return state.contacts.filter(c => c.company.toLowerCase() === target).length;
 }
 
 function countInGroup(grp) {
-  const prefix = selectedAirline === "ALL" ? "" : selectedAirline.toLowerCase() + " ";
   return state.contacts.filter(c => {
-    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix) || c.group === "Others";
-    const okGroup = grp === "ALL" || c.group === grp;
-    return okAirline && okGroup;
+    const okCompany = selectedCompany === "ALL" || c.company.toLowerCase() === selectedCompany.toLowerCase();
+    const okGroup = grp === "ALL" || c.group.toLowerCase() === grp.toLowerCase();
+    return okCompany && okGroup;
   }).length;
 }
 
-function populateAirlineDropdown() {
-  const sel = document.getElementById("airlineFilter");
-  if (selectedAirline !== "ALL" && !state.airlines.includes(selectedAirline)) {
-    selectedAirline = "ALL";
+function populateCompanyDropdown() {
+  const sel = document.getElementById("companyFilter");
+  if (selectedCompany !== "ALL" && !state.companies.includes(selectedCompany)) {
+    selectedCompany = "ALL";
   }
-  sel.innerHTML = `<option value="ALL">All Airlines / Companies</option>` +
-    state.airlines.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
-  sel.value = selectedAirline;
+  let html = `<option value="ALL">All Companies (${countInCompany("ALL")})</option>`;
+  state.companies.forEach(c => {
+    html += `<option value="${esc(c)}">${esc(c)} (${countInCompany(c)})</option>`;
+  });
+  sel.innerHTML = html;
+  sel.value = selectedCompany;
 }
 
 function populateGroupDropdown() {
   const sel = document.getElementById("groupSelect");
-  const visible = getVisibleGroups();
-  if (selectedGroup !== "ALL" && !visible.includes(selectedGroup)) {
+  if (selectedGroup !== "ALL" && !state.groups.includes(selectedGroup)) {
     selectedGroup = "ALL";
   }
   let html = `<option value="ALL">All Groups (${countInGroup("ALL")})</option>`;
-  visible.forEach(g => {
-    const label = (selectedAirline === "ALL" || g === "Others") ? g : g.slice(selectedAirline.length + 1);
-    html += `<option value="${esc(g)}">${esc(label)} (${countInGroup(g)})</option>`;
+  state.groups.forEach(g => {
+    html += `<option value="${esc(g)}">${esc(g)} (${countInGroup(g)})</option>`;
   });
   sel.innerHTML = html;
   sel.value = selectedGroup;
 }
 
-function populateModalGroupDropdowns() {
-  const options = state.groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+function populateModalDropdowns() {
+  const cCompany = document.getElementById("cCompany");
   const cGroup = document.getElementById("cGroup");
-  cGroup.innerHTML = options;
 
-  const preferred = (selectedGroup !== "ALL" && state.groups.includes(selectedGroup))
-    ? selectedGroup
-    : (state.groups[0] || "");
-  if (preferred) {
-    cGroup.value = preferred;
+  cCompany.innerHTML = state.companies.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  cGroup.innerHTML = state.groups.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+
+  if (selectedCompany !== "ALL" && state.companies.includes(selectedCompany)) {
+    cCompany.value = selectedCompany;
+  }
+  if (selectedGroup !== "ALL" && state.groups.includes(selectedGroup)) {
+    cGroup.value = selectedGroup;
   }
 }
 
 function render() {
   const q = document.getElementById("searchInput").value.trim().toLowerCase();
   const list = document.getElementById("contactList");
-  const prefix = selectedAirline === "ALL" ? "" : selectedAirline.toLowerCase() + " ";
 
   const filtered = state.contacts.filter(c => {
-    const okAirline = selectedAirline === "ALL" || c.group.toLowerCase().startsWith(prefix) || c.group === "Others";
-    const okGroup = selectedGroup === "ALL" || c.group === selectedGroup;
+    const okCompany = selectedCompany === "ALL" || c.company.toLowerCase() === selectedCompany.toLowerCase();
+    const okGroup = selectedGroup === "ALL" || c.group.toLowerCase() === selectedGroup.toLowerCase();
     const okQuery = !q ||
       c.name.toLowerCase().includes(q) ||
       c.post.toLowerCase().includes(q) ||
       c.location.toLowerCase().includes(q) ||
+      c.company.toLowerCase().includes(q) ||
       c.group.toLowerCase().includes(q);
-    return okAirline && okGroup && okQuery;
+    return okCompany && okGroup && okQuery;
   });
 
+  document.getElementById("shownCount").textContent = `${filtered.length} contact${filtered.length === 1 ? "" : "s"}`;
+
   if (!filtered.length) {
-    list.innerHTML = `<div class="empty-state">No contacts found. Tap <strong>+</strong> to add or <strong>Import Sheet</strong>.</div>`;
+    list.innerHTML = `<div class="empty-state">No contacts found. Tap <strong>+</strong> to add or <strong>Import</strong>.</div>`;
     return;
   }
 
@@ -667,7 +727,7 @@ function render() {
           <span class="tile-name">${esc(c.name)}</span>
           <span class="tile-loc">${esc(c.location)}</span>
         </div>
-        <div class="tile-line2">${c.post ? esc(c.post) + " • " : ""}${esc(c.group)}</div>
+        <div class="tile-line2">${c.post ? esc(c.post) + " • " : ""}${esc(c.company)} • ${esc(c.group)}</div>
       </div>
     </div>
   `).join("");
@@ -818,10 +878,9 @@ function openActionSheet(id) {
   const c = state.contacts.find(x => x.id === id);
   if (!c) return;
   activeActionContactId = id;
-  const ten = normalizeIndianMobile(c.mobile) || c.mobile;
 
   document.getElementById("actName").textContent = c.name;
-  document.getElementById("actSub").textContent = [c.post, c.location, c.group].filter(Boolean).join(" • ");
+  document.getElementById("actSub").textContent = [c.post, c.location, c.company, c.group].filter(Boolean).join(" • ");
 
   document.getElementById("actionGrid").innerHTML = `
     <button type="button" class="action-btn call" data-act="call"><span>📞</span>Call</button>
@@ -849,7 +908,7 @@ function handleActionClick(act) {
       "BEGIN:VCARD",
       "VERSION:3.0",
       `FN:${c.name}`,
-      `ORG:${c.group}`,
+      `ORG:${c.company};${c.group}`,
       c.post ? `TITLE:${c.post}` : "",
       `TEL;TYPE=CELL:+91${ten}`,
       c.email ? `EMAIL:${c.email}` : "",
@@ -866,6 +925,7 @@ function handleActionClick(act) {
       c.name,
       c.post ? `Post: ${c.post}` : "",
       c.location ? `Location: ${c.location}` : "",
+      `Company: ${c.company}`,
       `Group: ${c.group}`,
       `Mobile: ${ten}`,
       c.email ? `Email: ${c.email}` : ""
@@ -880,6 +940,7 @@ function handleActionClick(act) {
     state.contacts = state.contacts.filter(x => x.id !== c.id);
     saveState();
     closeModal("actionModal");
+    populateCompanyDropdown();
     populateGroupDropdown();
     render();
   }
@@ -905,32 +966,40 @@ function importSheetFile() {
       const startRow = (firstName.includes("name") || !firstMob) ? 1 : 0;
 
       let added = 0, skipped = 0;
+      const newContacts = [];
+
       for (let i = startRow; i < rows.length; i++) {
         const r = rows[i] || [];
         const name = String(r[0] || "").trim();
         const mobile = normalizeIndianMobile(r[1] || "");
         if (!name || !mobile) { skipped++; continue; }
 
-        const sheetGroup = String(r[5] || "").trim();
-        const group = sheetGroup || "Others";
-        if (!state.groups.includes(group)) {
-          state.groups.push(group);
-        }
+        const rawGroup = String(r[4] || "").trim() || "Others";
+        const rawCompany = String(r[5] || "").trim() || "Others";
+        const group = addUniqueCI(state.groups, rawGroup);
+        const company = addUniqueCI(state.companies, rawCompany);
 
-        state.contacts.push({
+        newContacts.push({
           id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5),
+          company,
           group,
           name,
           mobile,
           post: String(r[2] || "").trim(),
           location: String(r[3] || "").trim(),
-          email: String(r[4] || "").trim()
+          email: String(r[6] || "").trim()
         });
         added++;
       }
 
-      if (added > 0) selectedGroup = "ALL";
+      if (newContacts.length) {
+        state.contacts.push(...newContacts);
+        selectedCompany = "ALL";
+        selectedGroup = "ALL";
+      }
+
       saveState();
+      populateCompanyDropdown();
       populateGroupDropdown();
       render();
       closeModal("sheetModal");
@@ -948,9 +1017,9 @@ function downloadSampleXLSX() {
     return;
   }
   const ws = XLSX.utils.aoa_to_sheet([
-    ["Name", "Mobile Number", "Post", "Location", "Email ID", "Group"],
-    ["Amit Sharma", "9876543210", "B1 AME", "HYD", "amit@fly91.in", "Fly91 B1 AME line maintenance"],
-    ["Suresh Nair", "919123456789", "Cabin Crew", "GOX", "", ""]
+    ["Name", "Mobile Number", "Post", "Location", "Group", "Company", "Email ID"],
+    ["Amit Sharma", "9876543210", "B1 AME", "HYD", "B1 AME line maintenance", "Fly91", "amit@fly91.in"],
+    ["Suresh Nair", "919123456789", "Cabin Crew", "GOX", "cabin crew", "IndiGo", ""]
   ]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Contacts");
@@ -967,23 +1036,29 @@ function exportBackupJSON() {
 
 function bindEvents() {
   document.getElementById("searchInput").addEventListener("input", render);
-  document.getElementById("airlineFilter").addEventListener("change", e => {
-    selectedAirline = e.target.value;
+
+  document.getElementById("companyFilter").addEventListener("change", e => {
+    selectedCompany = e.target.value;
     selectedGroup = "ALL";
     saveState();
     populateGroupDropdown();
     render();
   });
+
   document.getElementById("groupSelect").addEventListener("change", e => {
     selectedGroup = e.target.value;
     saveState();
     render();
   });
 
-  document.getElementById("btnOpenAirline").addEventListener("click", () => {
-    document.getElementById("airlineForm").reset();
-    document.getElementById("isAirline").checked = true;
-    openModal("airlineModal");
+  document.getElementById("btnOpenCompany").addEventListener("click", () => {
+    document.getElementById("companyForm").reset();
+    openModal("companyModal");
+  });
+
+  document.getElementById("btnOpenGroup").addEventListener("click", () => {
+    document.getElementById("groupForm").reset();
+    openModal("groupModal");
   });
 
   document.getElementById("btnOpenSheet").addEventListener("click", () => {
@@ -998,7 +1073,7 @@ function bindEvents() {
   document.getElementById("btnFabAdd").addEventListener("click", () => {
     document.getElementById("contactForm").reset();
     document.getElementById("mobileErr").style.display = "none";
-    populateModalGroupDropdowns();
+    populateModalDropdowns();
     openModal("contactModal");
   });
 
@@ -1016,9 +1091,11 @@ function bindEvents() {
       document.getElementById("mobileErr").style.display = "block";
       return;
     }
+    const company = document.getElementById("cCompany").value;
     const group = document.getElementById("cGroup").value;
     state.contacts.unshift({
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      company,
       group,
       name: document.getElementById("cName").value.trim(),
       mobile,
@@ -1026,43 +1103,37 @@ function bindEvents() {
       location: document.getElementById("cLocation").value.trim(),
       email: document.getElementById("cEmail").value.trim()
     });
+    selectedCompany = company;
     selectedGroup = group;
     saveState();
     closeModal("contactModal");
+    populateCompanyDropdown();
     populateGroupDropdown();
     render();
   });
 
-  document.getElementById("airlineForm").addEventListener("submit", e => {
+  document.getElementById("companyForm").addEventListener("submit", e => {
     e.preventDefault();
     const name = document.getElementById("aName").value.trim();
     if (!name) return;
-    const isAirline = document.getElementById("isAirline").checked;
-
-    if (!state.airlines.some(a => a.toLowerCase() === name.toLowerCase())) {
-      state.airlines.push(name);
-    }
-
-    let firstGroup = "ALL";
-    if (isAirline) {
-      AIRLINE_GROUPS.forEach((g, idx) => {
-        const full = `${name} ${g}`;
-        if (idx === 0) firstGroup = full;
-        if (!state.groups.includes(full)) state.groups.push(full);
-      });
-    } else {
-      const full = `${name} others`;
-      firstGroup = full;
-      if (!state.groups.includes(full)) state.groups.push(full);
-    }
-
-    selectedAirline = name;
-    selectedGroup = firstGroup;
+    selectedCompany = addUniqueCI(state.companies, name);
+    selectedGroup = "ALL";
     saveState();
-    populateAirlineDropdown();
+    populateCompanyDropdown();
     populateGroupDropdown();
     render();
-    closeModal("airlineModal");
+    closeModal("companyModal");
+  });
+
+  document.getElementById("groupForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = document.getElementById("gName").value.trim();
+    if (!name) return;
+    selectedGroup = addUniqueCI(state.groups, name);
+    saveState();
+    populateGroupDropdown();
+    render();
+    closeModal("groupModal");
   });
 
   document.getElementById("actionGrid").addEventListener("click", e => {
@@ -1081,7 +1152,7 @@ function bindEvents() {
   });
 }
 
-populateAirlineDropdown();
+populateCompanyDropdown();
 populateGroupDropdown();
 bindEvents();
 render();
